@@ -9,15 +9,14 @@ const route = useRoute();
 
 const params = computed(() => route.path);
 
-
-
-
 </script>
 
 <template>
     <NuxtLink :to="`${props.route}`"
-        class="font-medium sm:overflow-hidden relative px-4 py-2 rounded-xl transition-all duration-200"
-        :class="{ 'bg-leaf text-white shadow-md': params === props.route, 'bg-paper-dark text-bark hover:bg-paper-edge': params !== props.route }">
+        class="font-medium relative px-4 rounded-t-xl rounded-b-none transition-all duration-200"
+        :class="params === props.route
+            ? 'bg-forest text-white pt-3 pb-2 shadow-paper-md'
+            : 'bg-paper-dark text-bark pt-2 pb-2 hover:bg-paper-edge hover:pt-2.5'">
         <p class="text-sm sm:text-base">
             {{ props.name }}
         </p>

@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { useStateStore } from '@/stores/index';
 import { ref, onMounted, onBeforeUnmount } from 'vue';
-import { useWindowSize } from '@vueuse/core'
+import { useMediaQuery } from '@vueuse/core'
 
-const { width } = useWindowSize()
+const isDesktop = useMediaQuery('(min-width: 768px)')
+
+const route = useRoute()
+// the home hero deliberately breaks out of the content card
+const isHome = computed(() => route.path === '/')
 
 const colorMode = useColorMode();
 const stateStore = useStateStore();
@@ -15,67 +19,53 @@ const toggleDarkTheme = () => {
     colorMode.value = 'light';
 };
 
-const age = computed(() => {
-    const rangeDate = new Date(stateStore.currentDate.valueOf() - stateStore.birthDate.valueOf());
-    const ageNum = rangeDate.getUTCFullYear() - 1970
-    return ageNum;
-})
-
 const isDark = computed(() => colorMode.value === 'dark');
 
-const downloadCV = () => {
-    window.open('https://docs.google.com/document/d/1B09vjlvs6BRPIiXFsgUlOEos6JMNCoZjHxe3PVf8WVA/edit?usp=sharing', '_blank');
+/* ---- mobile profile sheet ------------------------------------------------
+   The collapsed bar has a fixed height, so the page's bottom margin never
+   changes and nothing jumps when the sheet opens. */
+const sheetOpen = ref(false)
+const sheetBarRef = ref<HTMLElement | null>(null)
+const sheetCloseRef = ref<HTMLElement | null>(null)
+
+const openSheet = () => { sheetOpen.value = true }
+const closeSheet = () => { sheetOpen.value = false }
+
+const onKeydown = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && sheetOpen.value) closeSheet()
 }
 
-const profileSheetOpen = ref(false);
-const profileSheetRef = ref();
-const profileSheetHeight = ref(0);
-let measureScheduled = false;
-let measuring = false;
-
-const measureHeight = () => {
-    if (measureScheduled || measuring) return;
-    measureScheduled = true;
-    requestAnimationFrame(() => {
-        measureScheduled = false;
-        if (!profileSheetRef.value) return;
-        measuring = true;
-        // Temporarily remove height to read natural content height
-        const el = profileSheetRef.value;
-        const prevHeight = el.style.height;
-        const prevTransition = el.style.transition;
-        el.style.transition = 'none';
-        el.style.height = 'auto';
-        // Force reflow
-        void el.offsetHeight;
-        const naturalHeight = el.scrollHeight;
-        el.style.height = prevHeight;
-        el.style.transition = prevTransition;
-        // Force reflow again so the transition re-engages for the next change
-        void el.offsetHeight;
-        profileSheetHeight.value = naturalHeight + 16;
-        measuring = false;
-    });
+// swipe down on the handle closes the sheet
+let dragFrom: number | null = null
+const onHandleDown = (e: PointerEvent) => {
+    dragFrom = e.clientY
+    ;(e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId)
 }
-
-const openProfileSheet = () => {
-    if (width.value < 768) {
-        profileSheetOpen.value = !profileSheetOpen.value;
-        nextTick(measureHeight);
+const onHandleMove = (e: PointerEvent) => {
+    if (dragFrom !== null && e.clientY - dragFrom > 50) {
+        dragFrom = null
+        closeSheet()
     }
-    return;
+}
+const onHandleUp = () => { dragFrom = null }
+
+const setBodyLock = (locked: boolean) => {
+    if (!import.meta.client) return
+    document.body.style.overflow = locked ? 'hidden' : ''
 }
 
-// Measure only on user actions and viewport changes — never on auto-render
-watch(() => width.value, () => {
-    nextTick(measureHeight);
-});
+watch(sheetOpen, async (open) => {
+    setBodyLock(open)
+    await nextTick()
+    if (open) sheetCloseRef.value?.focus()
+    else sheetBarRef.value?.focus()
+})
 
-watch(profileSheetOpen, () => {
-    nextTick(measureHeight);
-});
+// close on navigation and as soon as the desktop layout takes over
+watch(() => route.fullPath, closeSheet)
+watch(isDesktop, (desktop) => { if (desktop) closeSheet() })
 
-watch(stateStore.$state, (newV, oldV) => {
+watch(stateStore.$state, (newV) => {
     if (!newV.socmedActive) {
         return
     }
@@ -88,20 +78,16 @@ watch(stateStore.$state, (newV, oldV) => {
     }, 1000);
 });
 
-onMounted(() => {
-    measureHeight();
-    setTimeout(measureHeight, 300);
-});
+onMounted(() => window.addEventListener('keydown', onKeydown))
 
 onBeforeUnmount(() => {
-    // no-op
+    window.removeEventListener('keydown', onKeydown)
+    setBodyLock(false)
 })
-
-
 </script>
 
 <template>
-    <div>
+    <div class="layout-root">
         <!-- Dark mode toggle -->
         <!-- <div class="fixed w-full z-50 top-1/3 right-0 bg-slate-400">
             <div @click="toggleDarkTheme"
@@ -116,124 +102,231 @@ onBeforeUnmount(() => {
         </div> -->
 
         <!-- Layout -->
-        <div class="relative paper-bg w-full h-max flex flex-col md:flex-row-reverse px-5 sm:px-24 py-6 sm:py-14 overflow-x-hidden">
-            <div class="w-full min-w-0 flex flex-col justify-start gap-5"
-                :style="{ margin: `0 0 ${width < 768 ? profileSheetHeight : 0}px 0` }">
-                <section class="sticky top-0 md:top-16 z-50">
+        <div class="relative paper-bg w-full h-max flex flex-col md:flex-row-reverse px-5 sm:px-24 md:px-8 lg:px-4 xl:px-24 py-6 sm:py-14 overflow-x-clip">
+            <div class="content-col w-full min-w-0 flex flex-col justify-start gap-0">
+                <section class="sticky top-0 z-50">
                     <MainNavList />
                 </section>
-                <section class="flex-grow paper-card paper-card-raised paper-edge p-4 sm:p-6 overflow-hidden">
+                <section class="relative flex-grow paper-card paper-card-raised paper-edge p-4 sm:p-6"
+                    :class="isHome ? 'overflow-visible' : 'overflow-hidden'">
                     <slot></slot>
                 </section>
                 <footer
-                    class="paper-card p-4 flex items-center justify-center w-full transition-all duration-200">
+                    class="paper-card mt-5 p-4 flex items-center justify-center w-full transition-all duration-200">
                     <p class="text-xs md:text-sm italic text-bark-light">"Today is a Gift, That's Why It's Called the
                         Present"</p>
                 </footer>
             </div>
 
-            <!-- Profile -->
-            <section class="relative md:sticky top-16 w-full h-full md:basis-1/3 md:px-5 z-50">
-                <div class="fixed md:static bottom-0 left-0 w-full flex justify-center pointer-events-none">
-                    <div ref="profileSheetRef" :style="{ height: `${profileSheetHeight}px` }"
-                        class="profile-card w-[92vw] max-w-[420px] paper-card paper-card-raised md:w-full md:max-w-none relative rounded-xl flex flex-col items-center px-4 sm:px-6 md:px-8 pt-0 transform-gpu transition-all ease-out duration-[600ms] pointer-events-auto overflow-hidden md:overflow-visible">
-                        <div class="md:hidden w-full flex justify-center -mt-2 pt-1 cursor-pointer"
-                            @click="openProfileSheet">
-                            <div class="w-10 h-1.5 rounded-full bg-paper-edge"></div>
-                        </div>
-                        <div class="absolute right-3 top-3 px-2 py-2 bg-paper-dark rounded-full cursor-pointer z-10 md:hidden"
-                            @click="openProfileSheet">
-                            <Icon name="mage:chevron-down" :class="{ 'rotate-180': profileSheetOpen }" size="1.25em"
-                                class="transform-gpu transition-all duration-500" />
-                        </div>
-                        <!-- Mobile collapsed header -->
-                        <div class="md:hidden flex flex-row items-center gap-3 w-full pt-1 pb-3">
-                            <NuxtImg class="rounded-full w-12 h-12 object-cover border-2 border-paper-edge shrink-0" format="webp"
-                                src="https://res.cloudinary.com/dj8gvk6wr/image/upload/v1753718118/IMG_20250728_211241_oofgyx.jpg"
-                                alt="Profile Image"></NuxtImg>
-                            <div class="flex-1 min-w-0">
-                                <h1 class="text-base font-semibold leading-tight break-words">{{ stateStore.name }}</h1>
-                                <p v-show="profileSheetOpen || width > 768"
-                                    class="text-xs text-bark-light break-words leading-tight mt-0.5">- {{ stateStore.jobPosition }} -</p>
-                            </div>
-                        </div>
-
-                        <!-- Desktop image -->
-                        <div class="hidden md:flex -translate-y-1/4 flex-row justify-center w-full items-end">
-                            <NuxtImg class="rounded-full w-[200px] h-[200px] object-cover" format="webp"
-                                src="https://res.cloudinary.com/dj8gvk6wr/image/upload/v1753718118/IMG_20250728_211241_oofgyx.jpg"
-                                alt="Profile Image"></NuxtImg>
-                        </div>
-                        <!-- Desktop name -->
-                        <div class="hidden md:flex flex-col items-center w-full mb-6">
-                            <h1 class="text-2xl text-center break-words px-2">{{ stateStore.name }}</h1>
-                            <p v-show="profileSheetOpen || width > 768"
-                                class="text-base text-bark-light text-center w-full break-words px-2">- {{ stateStore.jobPosition }} -</p>
-                        </div>
-
-                        <!-- Expanded content -->
-                        <div v-show="profileSheetOpen || width > 768"
-                            class="md:flex md:flex-col w-full md:items-center md:-translate-y-8">
-                            <!-- Mobile social icons -->
-                            <div class="flex md:hidden flex-row justify-center gap-4 py-3 border-b border-paper-edge w-full">
-                                <a :href="stateStore.whatsapp_url" class="w-7">
-                                    <NuxtImg src="images/icons/icons8-whatsapp-48.png" />
-                                </a>
-                                <a :href="stateStore.linkedin_url" class="w-7">
-                                    <NuxtImg src="images/icons/icons8-linkedin-48.png" />
-                                </a>
-                                <a :href="stateStore.email_url" class="w-7">
-                                    <NuxtImg src="images/icons/icons8-email-48.png" />
-                                </a>
-                                <a :href="stateStore.github_url" class="w-7">
-                                    <NuxtImg src="images/icons/icons8-github-48.png" />
-                                </a>
-                            </div>
-
-                            <!-- Desktop social icons -->
-                            <div class="hidden md:flex flex-row py-2 gap-3">
-                                <a :href="stateStore.whatsapp_url" class="w-[30px]">
-                                    <NuxtImg src="images/icons/icons8-whatsapp-48.png" />
-                                </a>
-                                <a :href="stateStore.linkedin_url" class="w-[30px]">
-                                    <NuxtImg src="images/icons/icons8-linkedin-48.png" />
-                                </a>
-                                <a :href="stateStore.email_url" class="w-[30px]">
-                                    <NuxtImg src="images/icons/icons8-email-48.png" />
-                                </a>
-                                <a :href="stateStore.github_url" class="w-[30px]">
-                                    <NuxtImg src="images/icons/icons8-github-48.png" />
-                                </a>
-                            </div>
-
-                            <!-- Info panel -->
-                            <div class="w-full bg-paper-dark rounded-2xl p-4 mt-2">
-                                <div class="flex gap-3 items-center">
-                                    <Icon class="shrink-0" name="ph:hand-heart-light" size="24px" />
-                                    <p class="text-sm text-bark-light truncate">{{ age + ' y.o' }}</p>
-                                </div>
-                                <div class="flex gap-3 items-center mt-3">
-                                    <Icon class="shrink-0" name="system-uicons:location" size="24px" />
-                                    <p class="text-sm text-bark-light truncate">{{ stateStore.address }}</p>
-                                </div>
-                                <div class="flex gap-3 items-center mt-3">
-                                    <Icon class="shrink-0" name="fluent:games-20-regular" size="24px" />
-                                    <p class="text-sm text-bark-light truncate">{{ stateStore.hobby }}</p>
-                                </div>
-                            </div>
-
-                            <div class="flex justify-center w-full">
-                                <BaseSmoothBtn @clicked="downloadCV" class="mt-4">Download CV</BaseSmoothBtn>
-                            </div>
-                        </div>
-                    </div>
+            <!-- Profile, desktop -->
+            <section v-if="isDesktop"
+                class="relative md:sticky top-16 h-max md:basis-1/3 md:shrink-0 md:px-5 lg:basis-[315px] lg:min-w-0 lg:px-2 xl:basis-1/3 xl:px-5 z-40">
+                <div class="profile-card paper-card paper-card-raised">
+                    <MainProfileBody />
                 </div>
             </section>
         </div>
+
+        <!-- Profile, mobile bottom sheet. Kept outside the layout so nothing
+             transformed breaks position: fixed. -->
+        <template v-if="!isDesktop">
+            <button v-show="!sheetOpen" ref="sheetBarRef" type="button" class="sheet-bar" :aria-expanded="sheetOpen"
+                aria-label="Open profile details" @click="openSheet">
+                <span class="sheet-handle"></span>
+                <span class="sheet-bar-row">
+                    <NuxtImg class="sheet-bar-photo" format="webp"
+                        src="https://res.cloudinary.com/dj8gvk6wr/image/upload/v1753718118/IMG_20250728_211241_oofgyx.jpg"
+                        alt="" />
+                    <span class="sheet-bar-name">{{ stateStore.name }}</span>
+                    <Icon name="mage:chevron-up" size="1.25em" class="shrink-0 text-bark-light" />
+                </span>
+            </button>
+
+            <Transition name="fade">
+                <div v-if="sheetOpen" class="sheet-backdrop" @click="closeSheet"></div>
+            </Transition>
+
+            <Transition name="sheet">
+                <div v-if="sheetOpen" class="sheet-panel" role="dialog" aria-modal="true"
+                    aria-label="Profile details">
+                    <div class="sheet-head" @pointerdown="onHandleDown" @pointermove="onHandleMove"
+                        @pointerup="onHandleUp" @pointercancel="onHandleUp">
+                        <span class="sheet-handle"></span>
+                        <button ref="sheetCloseRef" type="button" class="sheet-close" aria-label="Close profile details"
+                            @click="closeSheet">
+                            <Icon name="mage:chevron-down" size="1.25em" />
+                        </button>
+                    </div>
+                    <div class="sheet-body">
+                        <MainProfileBody compact />
+                    </div>
+                </div>
+            </Transition>
+        </template>
     </div>
 </template>
 
 <style scoped>
+.layout-root {
+    /* the collapsed bar's height; the page reserves exactly this much */
+    --sheet-bar-h: 76px;
+}
+
+.content-col {
+    margin-bottom: calc(var(--sheet-bar-h) + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+    .content-col {
+        margin-bottom: 0;
+    }
+}
+
+.profile-card {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 1rem;
+}
+
+/* ---- mobile sheet ---- */
+
+.sheet-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    height: calc(var(--sheet-bar-h) + env(safe-area-inset-bottom, 0px));
+    padding: 0.5rem 0.9rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
+    background: #F8F4EC;
+    border-top: 1px solid #D4C9B8;
+    box-shadow: 0 -4px 14px rgba(92, 64, 51, 0.12);
+}
+
+.sheet-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    width: 100%;
+    min-width: 0;
+}
+
+.sheet-bar-photo {
+    width: 40px;
+    height: 40px;
+    border-radius: 9999px;
+    object-fit: cover;
+    flex: none;
+    border: 2px solid #D4C9B8;
+}
+
+.sheet-bar-name {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #5C4033;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sheet-handle {
+    display: block;
+    width: 2.5rem;
+    height: 0.3rem;
+    border-radius: 9999px;
+    background: #D4C9B8;
+    flex: none;
+}
+
+.sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 65;
+    background: rgba(44, 45, 50, 0.45);
+}
+
+.sheet-panel {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    max-height: 85dvh;
+    background: #F8F4EC;
+    border-radius: 1.25rem 1.25rem 0 0;
+    box-shadow: 0 -10px 30px rgba(92, 64, 51, 0.22);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.sheet-head {
+    position: relative;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.7rem 0 0.3rem;
+    touch-action: none;
+    cursor: grab;
+}
+
+.sheet-close {
+    position: absolute;
+    right: 0.75rem;
+    top: 0.35rem;
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 9999px;
+    background: #EDE8DE;
+    color: #5C4033;
+}
+
+.sheet-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+
+.sheet-enter-active,
+.sheet-leave-active {
+    transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.sheet-enter-from,
+.sheet-leave-to {
+    transform: translateY(100%);
+}
+
+.fade-enter-active,
+.fade-leave-active {
+    transition: opacity 0.3s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+    opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sheet-enter-active,
+    .sheet-leave-active,
+    .fade-enter-active,
+    .fade-leave-active {
+        transition: none;
+    }
+}
+
 .fill-mode-forward {
     animation-fill-mode: forwards;
 }
@@ -247,17 +340,4 @@ onBeforeUnmount(() => {
     width: 100%;
     height: max-content;
 }
-
-/* .container-bg {
-  --bg: radial-gradient(#000 5%, #0000 6%);
-  --size: 3rem;
-  width: 100%;
-  height: 100%;
-
-  pattern here
-  background-image: radial-gradient(#000 5%, #0000 6%),
-    radial-gradient(#000 5%, #0000 6%);
-  background-position: 0 0, calc(var(--size) / 2) calc(var(--size) / 2);
-  background-size: var(--size) var(--size);
-} */
 </style>

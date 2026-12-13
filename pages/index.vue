@@ -8,10 +8,21 @@ const content: Ref<MainContent | null> = computed(() => data.value ? { ...data.v
 
 const config = useRuntimeConfig()
 
-const { initHomeAnimations, initHomeContentAnimations } = usePageAnimations()
+const { initHomeAnimations, initHomeContentAnimations, initHomeDecorAnimations } = usePageAnimations()
+
+const detailsEl = ref<HTMLElement | null>(null)
+
+const goToDetails = () => {
+    const el = detailsEl.value
+    if (!el) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollIntoView({ behavior: reduced ? 'instant' : 'smooth', block: 'start' })
+    el.focus({ preventScroll: true })
+}
 
 onMounted(() => {
     initHomeAnimations()
+    initHomeDecorAnimations()
 })
 
 watch(status, (newStatus) => {
@@ -23,22 +34,37 @@ watch(status, (newStatus) => {
 </script>
 
 <template>
-  <section class="scroll-smooth page-content">
-    <div id="main" class="h-max flex flex-col justify-start gap-4 px-2 sm:px-8 md:px-14 lg:px-24 py-4 sm:py-8 md:py-11 lg:py-16">
+  <section class="scroll-smooth page-content relative isolate">
+    <div class="hero">
+      <div class="hero-copy">
+        <h1 class="hero-title">Hi, I'm Anam</h1>
+        <p class="hero-description text-bark">I build web and payment systems that cut out the busywork.</p>
+        <button type="button" class="paper-btn hero-cta" @click="goToDetails">Get to know me ↓</button>
+      </div>
+      <MainHeroScene />
+    </div>
+
+    <div id="about-details" ref="detailsEl" tabindex="-1"
+      class="about-details h-max flex flex-col justify-start gap-4 px-2 sm:px-8 md:px-3 lg:px-8 xl:px-12 py-4 sm:py-8 md:py-11 lg:py-16">
       <div>
-        <div class="flex items-center gap-2 pb-4 hero-title">
-          <h1 class="text-3xl sm:text-4xl md:text-5xl">About Me</h1>
+        <div class="relative flex items-center gap-2 pb-4">
+          <h2 class="text-2xl sm:text-3xl">About Me</h2>
           <BaseRoundDecor />
+          <div class="sky-accents" aria-hidden="true">
+            <img class="decor-item accent-cloud" src="/images/nature/extracted/cloud-small.webp" alt="" width="86" height="38" decoding="async" />
+            <img class="decor-item accent-bird-1" src="/images/nature/extracted/bird-1.webp" alt="" width="28" height="11" decoding="async" />
+            <img class="decor-item accent-bird-2" src="/images/nature/extracted/bird-2.webp" alt="" width="29" height="13" decoding="async" />
+          </div>
         </div>
         <MainWavyLoader v-if="status !== 'success'" />
 
-        <p v-if="status === 'success'"
-          class="text-sm md:text-lg text-bark hero-description">{{ content?.about_desc }}</p>
+        <p v-if="status === 'success'" class="text-sm md:text-lg text-bark">{{ content?.about_desc }}</p>
       </div>
-      <div class="mb-6">
+
+      <div class="relative mb-6">
         <h2 v-if="status === 'success'" class="text-2xl sm:text-3xl pb-4">My Specialties</h2>
-        <div v-if="status === 'success'" class="flex flex-wrap gap-4 w-full">
-          <BaseCardPulsar v-for="(item, index) in content?.specialties" :key="index" :index-color="index" class="w-full sm:w-[48%] specialty-card"
+        <div v-if="status === 'success'" class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,13rem),1fr))] xl:grid-cols-2 gap-4 w-full">
+          <BaseCardPulsar v-for="(item, index) in content?.specialties" :key="index" :index-color="index" class="!w-full !max-w-none specialty-card"
             >
             <template v-slot="{ textStyle }">
               <div class="w-full flex flex-col justify-start p-4 sm:p-6 gap-2">
@@ -54,7 +80,8 @@ watch(status, (newStatus) => {
           </BaseCardPulsar>
         </div>
       </div>
-      <div v-if="status === 'success'">
+
+      <div v-if="status === 'success'" class="relative">
         <h2 class="text-2xl sm:text-3xl pb-4">Languages</h2>
         <div class="space-y-5">
           <LazyBaseLanguage v-for="(item, index) in content?.languages" :key="index"
@@ -62,5 +89,159 @@ watch(status, (newStatus) => {
         </div>
       </div>
     </div>
+
+    <!-- one garden closing the card: flat edges sit on the card's own edges -->
+    <div class="garden" aria-hidden="true">
+      <img class="garden-item garden-left" src="/images/home/hero/foliage-bottom-left.webp" alt=""
+        width="733" height="478" decoding="async" />
+      <img class="garden-item garden-right" src="/images/home/hero/bush-right.webp" alt=""
+        width="604" height="653" decoding="async" />
+    </div>
   </section>
 </template>
+
+<style scoped>
+/* ---- hero -------------------------------------------------------------- */
+
+.hero {
+    container-type: inline-size;
+    position: relative;
+    /* full bleed: cancels the content card's padding */
+    margin: -1rem -1rem 0;
+}
+
+.hero-copy {
+    position: relative;
+    z-index: 2;
+    /* card padding + details padding, so the copy lines up with the text below */
+    padding: 1.5rem 1.5rem 1.25rem;
+}
+
+.hero-title {
+    font-size: clamp(1.9rem, 1.1rem + 3.4cqw, 3.4rem);
+    line-height: 1.1;
+}
+
+.hero-description {
+    margin-top: 0.75rem;
+    max-width: 30ch;
+    font-size: clamp(0.95rem, 0.78rem + 0.8cqw, 1.2rem);
+    line-height: 1.5;
+}
+
+.hero-cta {
+    margin-top: 1.25rem;
+}
+
+@media (min-width: 640px) {
+    .hero {
+        margin: -1.5rem -1.5rem 0;
+    }
+
+    .hero-copy {
+        padding: 1.5rem 3.5rem 1.25rem;
+    }
+}
+
+@media (min-width: 768px) {
+    .hero-copy {
+        padding: 1.5rem 2.25rem 1.25rem;
+    }
+}
+
+/* text sits over the sky once the hero itself is wide enough */
+@container (min-width: 640px) {
+    .hero-copy {
+        position: absolute;
+        left: 10%;
+        top: 12%;
+        width: 44%;
+        padding: 0;
+    }
+
+    /* a shallower ramp, so the copy still clears the hills in a mid-width hero */
+    .hero-title {
+        font-size: clamp(1.7rem, 0.9rem + 3.1cqw, 3.4rem);
+    }
+}
+
+@container (min-width: 820px) {
+    .hero-copy {
+        left: 12%;
+        top: 16%;
+        width: 40%;
+    }
+}
+
+.about-details {
+    scroll-margin-top: 5rem;
+}
+
+.about-details:focus {
+    outline: none;
+}
+
+/* ---- sky accents, on the About Me heading's own row -------------------- */
+
+.sky-accents {
+    display: none;
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 170px;
+    pointer-events: none;
+}
+
+.decor-item {
+    position: absolute;
+    height: auto;
+    max-width: none;
+    user-select: none;
+}
+
+.accent-cloud { width: 70px; top: 2px; right: 0; }
+.accent-bird-1 { width: 26px; top: 7px; right: 84px; }
+.accent-bird-2 { width: 24px; top: 24px; right: 120px; }
+
+@media (min-width: 768px) {
+    .sky-accents {
+        display: block;
+    }
+}
+
+/* ---- the garden that closes the card ----------------------------------- */
+
+.garden {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    /* cancels the content card's padding, so the plants end on its edges */
+    margin: 0 -1rem -1rem;
+    pointer-events: none;
+}
+
+.garden-item {
+    display: block;
+    height: auto;
+    max-width: none;
+    user-select: none;
+}
+
+.garden-left {
+    width: clamp(130px, 30%, 240px);
+    /* the card's own radius, since the card does not clip on this route */
+    border-bottom-left-radius: 1rem;
+}
+
+.garden-right {
+    width: clamp(90px, 22%, 180px);
+    border-bottom-right-radius: 1rem;
+}
+
+@media (min-width: 640px) {
+    .garden {
+        margin: 0 -1.5rem -1.5rem;
+    }
+}
+</style>

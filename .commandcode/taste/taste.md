@@ -8,7 +8,7 @@
 - Consult `ai-docs/` (design plans, frontend guide) as the authoritative reference when making design/styling decisions. Confidence: 0.70
 
 # Package Management
-- Use "bun" instead of "npm" for package management and dependency installation. Confidence: 0.70
+- Use "bun" instead of "npm" for package management and dependency installation (user runs `bun install` and `bun dev`; do not use npm). Confidence: 0.80
 
 # CSS / Tailwind
 - Only use valid Tailwind CSS utility classes; do not invent or hallucinate non-existent classes. Confidence: 0.70

@@ -63,6 +63,12 @@ module.exports = {
         'sky-light': '#B8E2F8',
         'sunlight': '#F4D03F',
         'sunlight-light': '#F9E79F',
+
+        // Forest scene
+        'forest': '#3F7048',
+        'forest-dark': '#2F5638',
+        'teal-deep': '#1D3A3A',
+        'ember': '#E8913A',
         
         // Keep existing for backward compat
         'primary-dark': '#2C2D32',

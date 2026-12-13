@@ -1,13 +1,9 @@
 <script setup lang="ts">
-
-import { ref, onMounted, onUnmounted } from 'vue';
-
-
 </script>
 
 <template>
-  <header class="relative rounded-2xl bg-paper border border-paper-edge py-2 px-3 paper-card-raised">
-    <nav class="flex flex-row gap-2 sm:space-x-4 overflow-x-auto whitespace-nowrap no-scrollbar">
+  <header class="relative bg-paper pt-2">
+    <nav class="flex flex-row items-end gap-1.5 sm:gap-2 overflow-x-auto whitespace-nowrap no-scrollbar px-3">
       <BaseNavBtn name="About Me" route="/"/>
       <BaseNavBtn name="Projects" route="/projects"/>
       <BaseNavBtn name="Experiences & Skills" route="/experiences" />

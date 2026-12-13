@@ -44,6 +44,30 @@ export const usePageAnimations = () => {
         })
     }
 
+    const initHomeDecorAnimations = () => {
+        if (!import.meta.client) return
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+        nextTick(() => {
+            document.querySelectorAll('.decor-item').forEach((item, i) => {
+                gsap.from(item, {
+                    scrollTrigger: { trigger: item, start: 'top 95%' },
+                    opacity: 0, y: 14, duration: 0.6, delay: (i % 3) * 0.12, ease: 'power2.out',
+                })
+            })
+
+            // the garden sits on the card's bottom edge, so it fades only
+            document.querySelectorAll('.garden-item').forEach((item) => {
+                gsap.from(item, {
+                    scrollTrigger: { trigger: item, start: 'top 98%' },
+                    opacity: 0, duration: 0.8, ease: 'power1.out',
+                })
+            })
+
+            refreshTriggers()
+        })
+    }
+
     const initProjectsAnimations = () => {
         if (!import.meta.client) return
 
@@ -117,6 +141,7 @@ export const usePageAnimations = () => {
     return {
         initHomeAnimations,
         initHomeContentAnimations,
+        initHomeDecorAnimations,
         initProjectsAnimations,
         initProjectsContentAnimations,
         initExperiencesAnimations,

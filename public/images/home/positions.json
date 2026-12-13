@@ -1,0 +1,110 @@
+{
+ "hero/character": [
+  1829,
+  957,
+  600,
+  788
+ ],
+ "hero/backpack": [
+  2422,
+  1299,
+  257,
+  289
+ ],
+ "hero/character-on-rock": [
+  1829,
+  957,
+  916,
+  788
+ ],
+ "hero/tree": [
+  2361,
+  254,
+  802,
+  1171
+ ],
+ "hero/cloud-left": [
+  1373,
+  739,
+  379,
+  179
+ ],
+ "hero/cloud-sun": [
+  2214,
+  406,
+  307,
+  182
+ ],
+ "hero/bird-1": [
+  1471,
+  458,
+  134,
+  64
+ ],
+ "hero/bird-2": [
+  1637,
+  568,
+  107,
+  45
+ ],
+ "hero/sun": [
+  1907,
+  375,
+  428,
+  429
+ ],
+ "hero/foliage-bottom-left": [
+  0,
+  1353,
+  733,
+  478
+ ],
+ "hero/pines-left": [
+  0,
+  694,
+  308,
+  744
+ ],
+ "hero/flower-white": [
+  356,
+  1523,
+  154,
+  154
+ ],
+ "hero/flower-orange": [
+  551,
+  1458,
+  181,
+  179
+ ],
+ "hero/bush-right": [
+  2559,
+  1178,
+  604,
+  653
+ ],
+ "hero/button-blank": [
+  376,
+  1185,
+  579,
+  137
+ ],
+ "hero/menu-button-blank": [
+  2915,
+  71,
+  131,
+  132
+ ],
+ "hero/landscape-with-character": [
+  0,
+  254,
+  3163,
+  1577
+ ],
+ "hero/scene-full": [
+  0,
+  0,
+  3163,
+  1831
+ ]
+}

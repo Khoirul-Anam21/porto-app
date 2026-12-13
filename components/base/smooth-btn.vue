@@ -15,10 +15,10 @@ defineEmits(['clicked'])
     text-align: center;
     text-decoration: none;
     color: white;
-    background: linear-gradient(135deg, #6B8F3C 0%, #4A6B28 100%);
+    background: linear-gradient(135deg, #4A8052 0%, #2F5638 100%);
     border: none;
     border-radius: 9999px;
-    box-shadow: 0 2px 8px rgba(107, 143, 60, 0.3);
+    box-shadow: 0 2px 8px rgba(47, 86, 56, 0.35);
     transition: all 0.2s ease;
     cursor: pointer;
 }
