@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { type Project, type ProjectType } from '../../stores/model-store';
+import VueEasyLightbox from 'vue-easy-lightbox';
 
 const props = defineProps<{
     projects: Project[] | null
@@ -8,6 +9,22 @@ const props = defineProps<{
 
 const tabIndex = ref<number | null>(null);
 const selectedProject = ref<Project | null>(null);
+
+const lightboxVisible = ref(false);
+const lightboxIndex = ref(0);
+
+const cloudinaryThumb = (url: string) => {
+    return url.replace('/upload/', '/upload/f_auto,q_auto,w_800/');
+};
+
+const openLightbox = (index: number) => {
+    lightboxIndex.value = index;
+    lightboxVisible.value = true;
+};
+
+const closeLightbox = () => {
+    lightboxVisible.value = false;
+};
 
 const allCategoryForNav = {
     key: 0,
@@ -130,6 +147,17 @@ const closeDetail = () => {
                                 </span>
                             </div>
                         </div>
+                        <div v-if="selectedProject.images && selectedProject.images.length > 0" class="mb-6">
+                            <h3 class="text-lg font-semibold text-bark mb-3">Gallery</h3>
+                            <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                                <button v-for="(image, idx) in selectedProject.images" :key="image.id"
+                                    @click="openLightbox(idx)"
+                                    class="aspect-square rounded-lg overflow-hidden border border-paper-edge shadow-paper cursor-pointer">
+                                    <NuxtImg :src="cloudinaryThumb(image.file_url)" :alt="`${selectedProject.title} screenshot ${idx + 1}`"
+                                        class="w-full h-full object-cover" loading="lazy" />
+                                </button>
+                            </div>
+                        </div>
                         <div v-if="selectedProject.detail" class="prose prose-neutral prose-sm sm:prose-base md:prose-lg max-w-none">
                             <div v-html="selectedProject.detail"
                                 class="prose-li:my-0 prose-p:text-bark prose-p:text-base prose-li:text-sm prose-img:rounded-lg prose-img:w-full prose-h1:text-bark prose-h1:text-3xl prose-h2:text-bark prose-h2:text-2xl prose-h3:text-bark prose-h3:text-xl">
@@ -145,6 +173,14 @@ const closeDetail = () => {
                     </div>
                 </div>
             </div>
+        </Teleport>
+
+        <Teleport to="body">
+            <VueEasyLightbox v-if="selectedProject"
+                :visible="lightboxVisible"
+                :imgs="selectedProject.images?.map(img => img.file_url) ?? []"
+                :index="lightboxIndex"
+                @hide="closeLightbox" />
         </Teleport>
     </section>
 </template>
@@ -184,7 +220,9 @@ body.no-scroll {
 .project-detail-overlay {
     position: fixed;
     inset: 0;
-    z-index: 9999;
+    /* Below vue-easy-lightbox's .vel-modal (z-index: 9998) so the
+       lightbox renders above this modal instead of behind it. */
+    z-index: 999;
     background: rgba(0, 0, 0, 0.6);
     backdrop-filter: blur(4px);
     display: flex;

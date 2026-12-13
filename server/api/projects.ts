@@ -34,8 +34,8 @@ export default defineEventHandler(async (event) => {
 
     // Fetch images for all projects at once
     const allImages = await query(
-      `SELECT id, projects_id, directus_files_id
-       FROM projects_files 
+      `SELECT id, projects_id, directus_files_id, file_url
+       FROM projects_files
        WHERE projects_id = ANY($1)`,
       [projectsRaw.map(p => p.id)]
     )

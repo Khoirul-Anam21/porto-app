@@ -57,6 +57,7 @@ export interface ProjectFiles {
     readonly id: number;
     readonly projects_id: null;
     readonly directus_files_id: string;
+    readonly file_url: string;
 }
 
 export interface Specialty {
