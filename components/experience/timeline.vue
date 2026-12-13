@@ -27,12 +27,12 @@ onMounted(() => {
 
 <template>
     <BaseTimeline class="h-auto" :key-index="key as number">
-        <div class="py-8 px-5 md:px-10 space-y-4">
-        
-            <section class="flex gap-3 md:gap-5">
+        <div class="py-5 px-3 sm:py-8 sm:px-5 md:px-10 space-y-3 sm:space-y-4">
+
+            <section class="flex gap-2.5 sm:gap-3 md:gap-5">
                 <div class="flex justify-center items-start md:items-center shrink-0">
                     <NuxtImg :src="`${config.public.experience_icon}`"
-                        class="w-12 h-12 md:w-14 md:h-14" />
+                        class="w-9 h-9 sm:w-12 sm:h-12 md:w-14 md:h-14" />
                 </div>
                 <div class="flex-grow min-w-0">
                     <p class="text-xs md:text-sm text-bark-light uppercase tracking-wide">{{ props.experience.company }}</p>
@@ -40,7 +40,7 @@ onMounted(() => {
                 </div>
             </section>
             <section class="flex flex-wrap gap-2 md:gap-3 items-center">
-                <span class="py-1.5 px-4 bg-leaf-light/30 text-leaf-dark rounded-lg text-xs font-medium">{{ props.experience_type?.name }}</span>
+                <span class="py-1.5 px-3 sm:px-4 bg-leaf-light/30 text-leaf-dark rounded-lg text-xs font-medium">{{ props.experience_type?.name }}</span>
                 <span class="text-xs md:text-sm text-bark-light">{{ formatDate(props.experience.date_start) }} - {{
                     props.experience.date_end ? formatDate(props.experience.date_end) : 'Now' }}</span>
             </section>

@@ -1,15 +1,35 @@
 <script setup lang="ts">
 const { isDark, toggleTheme } = useTheme()
+
+const route = useRoute()
+const navEl = ref<HTMLElement | null>(null)
+
+// keeps the current tab clear of the clipped overflow edge instead of
+// leaving it (possibly) half-hidden behind the scroll boundary
+const scrollActiveIntoView = () => {
+  const active = navEl.value?.querySelector('[data-nav-active="true"]')
+  active?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+}
+
+onMounted(() => scrollActiveIntoView())
+watch(() => route.path, () => nextTick(scrollActiveIntoView))
 </script>
 
 <template>
-  <header class="relative bg-paper pt-2 flex items-end gap-2 pr-2">
-    <nav class="flex flex-row items-end gap-1.5 sm:gap-2 overflow-x-auto whitespace-nowrap no-scrollbar px-3 min-w-0 flex-1">
-      <BaseNavBtn name="About Me" route="/"/>
-      <BaseNavBtn name="Projects" route="/projects"/>
-      <BaseNavBtn name="Experiences & Skills" route="/experiences" />
-      <BaseNavBtn name="Educations" route="/educations"/>
-    </nav>
+  <header class="relative bg-paper pt-2 flex items-end gap-1.5 sm:gap-2 pr-1.5 sm:pr-2">
+    <div class="relative min-w-0 flex-1">
+      <nav ref="navEl"
+        class="flex flex-row items-end gap-1 sm:gap-2 overflow-x-auto whitespace-nowrap no-scrollbar px-2 sm:px-3 min-w-0">
+        <BaseNavBtn name="About Me" route="/"/>
+        <BaseNavBtn name="Projects" route="/projects"/>
+        <BaseNavBtn name="Experiences & Skills" route="/experiences" />
+        <BaseNavBtn name="Educations" route="/educations"/>
+      </nav>
+      <!-- edge fades, so a tab clipped by the scroll boundary reads as
+           scrollable rather than cut off -->
+      <div class="nav-fade nav-fade-left" aria-hidden="true"></div>
+      <div class="nav-fade nav-fade-right" aria-hidden="true"></div>
+    </div>
 
     <button type="button" class="theme-toggle" :aria-label="isDark ? 'Switch to light theme' : 'Switch to dark theme'"
       :aria-pressed="isDark" @click="toggleTheme()">
@@ -31,13 +51,34 @@ const { isDark, toggleTheme } = useTheme()
   scrollbar-width: none;  /* Firefox */
 }
 
+/* fades over the nav's own edges, not the toggle: they sit inside the
+   flex-1 wrapper so they never cover it */
+.nav-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.nav-fade-left {
+  left: 0;
+  background: linear-gradient(90deg, rgb(var(--c-paper)), transparent);
+}
+
+.nav-fade-right {
+  right: 0;
+  background: linear-gradient(270deg, rgb(var(--c-paper)), transparent);
+}
+
 /* beside the tabs, never squeezed out by them */
 .theme-toggle {
   position: relative;
   flex: none;
   display: block;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   margin-bottom: 2px;
   border-radius: 9999px;
   background: rgb(var(--c-paper-dark));
@@ -61,8 +102,8 @@ const { isDark, toggleTheme } = useTheme()
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 20px;
-  height: 20px;
+  width: 17px;
+  height: 17px;
   translate: -50% -50%;
   opacity: 0;
   transform: scale(0.6) rotate(-40deg);
