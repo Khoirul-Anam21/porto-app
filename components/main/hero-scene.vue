@@ -244,15 +244,38 @@ onBeforeUnmount(() => {
 }
 
 .is-sun .hero-piece-img {
-    animation:
-        pulse-soft var(--dur, 8s) ease-in-out infinite,
-        sun-glow var(--dur, 8s) ease-in-out infinite;
+    animation: pulse-soft var(--dur, 8s) ease-in-out infinite;
 }
 
 .is-moon .hero-piece-img {
-    animation:
-        pulse-soft var(--dur, 9s) ease-in-out infinite,
-        moon-glow var(--dur, 9s) ease-in-out infinite;
+    animation: pulse-soft var(--dur, 9s) ease-in-out infinite;
+}
+
+/* the glow sits behind the image as its own blended halo, not a `filter:
+   drop-shadow` on the image: a filter forces its own raster layer, which
+   showed up as a visible rectangle over the night sky's gradient */
+.kind-celestial {
+    overflow: visible;
+}
+
+.kind-celestial::before {
+    content: '';
+    position: absolute;
+    inset: -45%;
+    z-index: -1;
+    border-radius: 50%;
+    mix-blend-mode: screen;
+    pointer-events: none;
+}
+
+.is-sun::before {
+    background: radial-gradient(closest-side, rgba(255, 214, 120, 0.4), rgba(255, 214, 120, 0.14) 55%, transparent 74%);
+    animation: celestial-glow var(--dur, 8s) ease-in-out infinite;
+}
+
+.is-moon::before {
+    background: radial-gradient(closest-side, rgba(255, 248, 222, 0.32), rgba(255, 248, 222, 0.12) 55%, transparent 74%);
+    animation: celestial-glow var(--dur, 9s) ease-in-out infinite;
 }
 
 /* the butterfly wanders and beats its wings */
@@ -403,11 +426,14 @@ onBeforeUnmount(() => {
 .hero-torn {
     position: absolute;
     left: 0;
-    bottom: -1px;
+    /* a few px past the stage's own edge: the landscape's bottom row (and the
+       cutouts sitting on it) rounds to a slightly different pixel than this
+       SVG does, so a hairline of it was showing past a flush 7%/-1px */
+    bottom: -4px;
     z-index: 2;
     display: block;
     width: 100%;
-    height: 7%;
+    height: 9%;
 }
 
 .hero-torn path {
@@ -488,14 +514,9 @@ onBeforeUnmount(() => {
     50% { scale: 1.028; }
 }
 
-@keyframes sun-glow {
-    0%, 100% { filter: drop-shadow(0 0 16px rgba(255, 214, 120, 0.3)); }
-    50% { filter: drop-shadow(0 0 30px rgba(255, 214, 120, 0.48)); }
-}
-
-@keyframes moon-glow {
-    0%, 100% { filter: drop-shadow(0 0 20px rgba(255, 248, 222, 0.38)); }
-    50% { filter: drop-shadow(0 0 32px rgba(255, 248, 222, 0.58)); }
+@keyframes celestial-glow {
+    0%, 100% { opacity: 0.65; }
+    50% { opacity: 1; }
 }
 
 @keyframes bug-drift {
@@ -567,6 +588,7 @@ onBeforeUnmount(() => {
     .hero-stage,
     .hero-piece-img,
     .hero-char-glow,
+    .kind-celestial::before,
     .hero-cutout,
     .hero-sweep {
         animation: none !important;

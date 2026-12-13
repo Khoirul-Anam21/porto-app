@@ -220,6 +220,13 @@
     }
 }
 
+/* the specialty icons are flat black glyphs: unreadable on a dark card, so
+   recolour them cream in dark mode only (global, not scoped: it has to
+   reach into a page's own template from outside that page's component) */
+.dark .specialty-card img {
+    filter: brightness(0) invert(92%) sepia(8%) saturate(350%) hue-rotate(345deg) brightness(101%) contrast(92%);
+}
+
 @keyframes float-soft {
     0%, 100% { translate: 0 0; }
     50% { translate: 0 -6px; }

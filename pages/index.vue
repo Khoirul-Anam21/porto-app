@@ -10,6 +10,18 @@ const config = useRuntimeConfig()
 
 const { initHomeAnimations, initHomeContentAnimations, initHomeDecorAnimations } = usePageAnimations()
 
+// only the active theme's sky art is requested
+const { isDark } = useTheme()
+const cloudArt = computed(() => (isDark.value
+    ? { src: '/images/theme/cloud-night.webp', w: 263, h: 174 }
+    : { src: '/images/nature/extracted/cloud-small.webp', w: 86, h: 38 }))
+const bird1Art = computed(() => (isDark.value
+    ? { src: '/images/theme/stars.webp', w: 233, h: 253 }
+    : { src: '/images/nature/extracted/bird-1.webp', w: 28, h: 11 }))
+const bird2Art = computed(() => (isDark.value
+    ? { src: '/images/theme/stars.webp', w: 233, h: 253 }
+    : { src: '/images/nature/extracted/bird-2.webp', w: 29, h: 13 }))
+
 const detailsEl = ref<HTMLElement | null>(null)
 
 const goToDetails = () => {
@@ -51,9 +63,9 @@ watch(status, (newStatus) => {
           <h2 class="text-2xl sm:text-3xl">About Me</h2>
           <BaseRoundDecor />
           <div class="sky-accents" aria-hidden="true">
-            <img class="decor-item decor-dim accent-cloud" src="/images/nature/extracted/cloud-small.webp" alt="" width="86" height="38" decoding="async" />
-            <img class="decor-item decor-dim accent-bird-1" src="/images/nature/extracted/bird-1.webp" alt="" width="28" height="11" decoding="async" />
-            <img class="decor-item decor-dim accent-bird-2" src="/images/nature/extracted/bird-2.webp" alt="" width="29" height="13" decoding="async" />
+            <img class="decor-item decor-dim accent-cloud" :src="cloudArt.src" :width="cloudArt.w" :height="cloudArt.h" alt="" decoding="async" />
+            <img class="decor-item decor-dim accent-bird-1" :src="bird1Art.src" :width="bird1Art.w" :height="bird1Art.h" alt="" decoding="async" />
+            <img class="decor-item decor-dim accent-bird-2" :src="bird2Art.src" :width="bird2Art.w" :height="bird2Art.h" alt="" decoding="async" />
           </div>
         </div>
         <MainWavyLoader v-if="status !== 'success'" />

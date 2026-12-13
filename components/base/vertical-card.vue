@@ -16,10 +16,18 @@ const config = useRuntimeConfig()
         <div class="w-11 h-11 relative">
             <div class="absolute w-full h-full bg-leaf rounded-lg translate-x-0.5 translate-y-0.5"></div>
             <div
-                class="absolute w-full h-full bg-paper border border-paper-edge rounded-lg flex p-1 items-center justify-center">
+                class="skill-icon-chip absolute w-full h-full border border-paper-edge rounded-lg flex p-1 items-center justify-center">
                 <NuxtImg class="rotate-90 md:rotate-0" :src="`${props.iconStr}`" alt="" srcset=""/>
             </div>
         </div>
         <p :style="{writingMode: 'vertical-rl'}" class="py-1 text-bark">{{ props.title }}</p>
     </div>
 </template>
+
+<style scoped>
+/* fixed light, not the theme token: several logos are dark glyphs with no
+   background of their own, and in dark mode --c-paper itself goes dark */
+.skill-icon-chip {
+    background-color: rgb(248 244 236);
+}
+</style>

@@ -1,8 +1,37 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+const siteUrl = 'https://www.itsanam.my.id'
+const siteTitle = 'Mohammad Khoirul Anam | Digital Effectiveness & Web Developer'
+const siteDescription = 'I build web and payment systems that cut out the busywork.'
+const ogImage = `${siteUrl}/og-image.jpg`
+
 export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
   ssr: false,
   devtools: { enabled: true },
+  // this app is ssr:false, so link crawlers (which do not run JS) only ever
+  // see what is baked into the built index.html here, not anything rendered
+  // client-side afterwards
+  app: {
+    head: {
+      htmlAttrs: { lang: 'en' },
+      title: siteTitle,
+      link: [
+        { rel: 'icon', type: 'image/x-icon', href: '/favicon.ico' },
+      ],
+      meta: [
+        { name: 'description', content: siteDescription },
+        { property: 'og:title', content: siteTitle },
+        { property: 'og:description', content: siteDescription },
+        { property: 'og:type', content: 'website' },
+        { property: 'og:url', content: siteUrl },
+        { property: 'og:image', content: ogImage },
+        { name: 'twitter:card', content: 'summary_large_image' },
+        { name: 'twitter:title', content: siteTitle },
+        { name: 'twitter:description', content: siteDescription },
+        { name: 'twitter:image', content: ogImage },
+      ],
+    },
+  },
   postcss: {
     plugins: {
       tailwindcss: {},
