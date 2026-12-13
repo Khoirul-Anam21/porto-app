@@ -24,7 +24,7 @@ watch(status, (newStatus) => {
 
 <template>
   <div class="page-content">
-    <section class="px-2 sm:px-10 md:px-12 lg:px-20 pt-2 sm:pt-8 md:pt-14">
+    <section class="px-2 sm:px-10 md:px-12 lg:px-20 pt-1 sm:pt-3 md:pt-5">
       <div class="title-row">
         <div class="title-col">
           <div class="flex gap-2 items-center pb-2 projects-title">

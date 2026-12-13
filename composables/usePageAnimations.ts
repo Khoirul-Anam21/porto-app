@@ -80,7 +80,7 @@ export const usePageAnimations = () => {
         if (!import.meta.client) return
 
         nextTick(() => {
-            const items = document.querySelectorAll('.project-accordion-item')
+            const items = document.querySelectorAll('.project-card-item')
             items.forEach((item, i) => {
                 gsap.from(item, {
                     scrollTrigger: { trigger: item, start: 'top 85%' },

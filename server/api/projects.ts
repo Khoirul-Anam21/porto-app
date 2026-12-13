@@ -24,10 +24,12 @@ export default defineEventHandler(async (event) => {
         p.description,
         p.detail,
         p.type,
-        p.sort
+        p.sort,
+        p.featured,
+        p.summary
        FROM projects p
-       WHERE p.status = $1 
-       ORDER BY p.sort DESC`,
+       WHERE p.status = $1
+       ORDER BY p.sort DESC NULLS LAST, p.id`,
       ['published']
     )
     console.log('✅ Projects found:', projectsRaw.length)
@@ -36,7 +38,8 @@ export default defineEventHandler(async (event) => {
     const allImages = await query(
       `SELECT id, projects_id, directus_files_id, file_url
        FROM projects_files
-       WHERE projects_id = ANY($1)`,
+       WHERE projects_id = ANY($1)
+       ORDER BY id`,
       [projectsRaw.map(p => p.id)]
     )
 

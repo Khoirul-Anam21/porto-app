@@ -112,6 +112,8 @@ export interface Project {
     readonly detail: null | string;
     readonly short_desc: string;
     readonly type: number;
+    readonly featured: boolean;
+    readonly summary: string | null;
     readonly skills_used: any[];
     readonly images: ProjectFiles[];
 }

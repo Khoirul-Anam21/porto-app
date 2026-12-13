@@ -55,6 +55,11 @@
     /* mobile profile sheet */
     --sheet-cast: rgba(92, 64, 51, 0.12);
     --sheet-cast-strong: rgba(92, 64, 51, 0.22);
+
+    /* neo-brutalist project cards: hard ink outline + flat offset shadow,
+       no blur, so these stay separate from the soft --sh-paper-* tokens */
+    --nb-ink: 61 42 35;
+    --nb-shadow: 61 42 35;
 }
 
 .dark {
@@ -102,6 +107,11 @@
 
     --sheet-cast: rgba(0, 0, 0, 0.45);
     --sheet-cast-strong: rgba(0, 0, 0, 0.6);
+
+    /* light ink line reads on a dark card; a black hard shadow reads
+       against the dark page better than a pale one would */
+    --nb-ink: 232 224 208;
+    --nb-shadow: 0 0 0;
 }
 
 @layer base {

@@ -36,27 +36,70 @@ const projectData = computed(() => {
         return []
     }
     if (tabIndex.value === 0) {
-        return props.projects;
+        return props.projects ?? [];
     }
-    return props.projects?.filter((project: Project) => project.type === tabIndex.value)
+    return props.projects?.filter((project: Project) => project.type === tabIndex.value) ?? [];
 })
 
 const hasNoProjects = computed(() => {
-    return tabIndex.value !== null && projectData.value && projectData.value.length === 0
+    return tabIndex.value !== null && projectData.value.length === 0
 })
 
-const dataNav = computed(() => props.projectTypes?.map((projectType: ProjectType) => ({
-    key: projectType.id,
-    name: projectType.name,
-})))
+// only categories that actually have a published project are worth a filter tab
+const dataNav = computed(() => props.projectTypes
+    ?.filter((projectType: ProjectType) => props.projects?.some((project: Project) => project.type === projectType.id))
+    .map((projectType: ProjectType) => ({
+        key: projectType.id,
+        name: projectType.name,
+    })))
 
 const getIconFromProjectType = (typeId: number) => {
-    return props.projectTypes?.filter((projectType: ProjectType) => projectType.id === typeId)[0].icon_img;
+    return props.projectTypes?.filter((projectType: ProjectType) => projectType.id === typeId)[0]?.icon_img;
 }
 
 const updateOption = (key: number) => {
     tabIndex.value = key
 }
+
+// the API already orders by sort DESC, so array order already puts the
+// highest-sort project first within each of these slices
+const featuredProjects = computed(() => projectData.value.filter((project: Project) => project.featured).slice(0, 3))
+
+const moreProjects = computed(() => {
+    const featuredIds = new Set(featuredProjects.value.map((project: Project) => project.id))
+    return projectData.value.filter((project: Project) => !featuredIds.has(project.id))
+})
+
+// responsive column count for the masonry - tracked in JS (not CSS columns)
+// so cards can be dealt into columns in reading order
+const viewportWidth = ref(1280);
+
+const updateViewportWidth = () => {
+    viewportWidth.value = window.innerWidth;
+};
+
+onMounted(() => {
+    updateViewportWidth();
+    window.addEventListener('resize', updateViewportWidth);
+});
+
+onBeforeUnmount(() => {
+    window.removeEventListener('resize', updateViewportWidth);
+});
+
+const columnCount = computed(() => {
+    if (viewportWidth.value < 640) return 1;
+    if (viewportWidth.value < 1024) return 2;
+    return 3;
+})
+
+const moreColumns = computed(() => {
+    const columns: { project: Project, index: number }[][] = Array.from({ length: columnCount.value }, () => []);
+    moreProjects.value.forEach((project: Project, index: number) => {
+        columns[index % columnCount.value].push({ project, index });
+    })
+    return columns;
+})
 
 const openDetail = (project: Project) => {
     selectedProject.value = project;
@@ -73,38 +116,38 @@ const closeDetail = () => {
 <template>
     <section class="px-1 py-4">
         <span class="text-[8pt] md:hidden">Swipe >></span>
-       <BaseOption :data="[allCategoryForNav, ...dataNav]" class="mb-4 projects-filters" @update-current-option="updateOption" />
-        <BaseAccordion>
-            <BaseAccordionItem v-for="(item, index) in projectData"
-                :key="index" :item-id="index" class="paper-card paper-card-raised project-accordion-item">
-                <template #header>
-                    <section class="flex gap-2 sm:gap-4 items-start px-2 bread sticky min-w-0 flex-1">
-                        <div class="max-w-[32px] sm:max-w-[40px] py-1 shrink-0">
-                            <NuxtImg :src="`${getIconFromProjectType(item.type)}`" />
-                        </div>
-                        <div class="py-1 sm:py-2 text-start min-w-0 flex-1">
-                            <h5 class="font-bold text-sm sm:text-lg md:font-normal md:text-2xl break-words">{{ item.title }}</h5>
-                        </div>
-                    </section>
-                </template>
-                <template #default>
-                    <div>
-                        <p class="text-sm sm:text-base mb-3">{{ item.description }}</p>
-                        <div v-if="item.skills_used && item.skills_used.length > 0" class="flex flex-wrap gap-2 mb-3">
-                            <span v-for="(skill, idx) in item.skills_used" :key="idx"
-                                class="px-3 py-1 bg-leaf-light/30 text-leaf-dark rounded-full text-xs sm:text-sm">
-                                {{ skill.title }}
-                            </span>
-                        </div>
-                        <div class="flex justify-end">
-                            <button @click="openDetail(item)" class="comic-button">
-                                View Detail
-                            </button>
-                        </div>
+        <BaseOption :data="[allCategoryForNav, ...(dataNav ?? [])]" class="mb-4 projects-filters" @update-current-option="updateOption" />
+
+        <!-- Featured -->
+        <div v-if="featuredProjects.length" class="featured-section">
+            <div class="featured-grid" :class="{ 'has-side': featuredProjects.length > 1 }">
+                <div class="project-card-item">
+                    <MainProjectCard :project="featuredProjects[0]" featured variant="large" :index="0"
+                        @open="openDetail" />
+                </div>
+                <div v-if="featuredProjects.length > 1" class="featured-side">
+                    <div v-for="(project, i) in featuredProjects.slice(1)" :key="project.id" class="project-card-item"
+                        :class="{ 'offset-down': i === 1 }">
+                        <MainProjectCard :project="project" featured variant="side" :index="i + 1"
+                            @open="openDetail" />
                     </div>
-                </template>
-            </BaseAccordionItem>
-        </BaseAccordion>
+                </div>
+            </div>
+        </div>
+
+        <!-- More projects -->
+        <div v-if="moreProjects.length" class="more-section">
+            <h2 v-if="featuredProjects.length" class="more-title">More projects</h2>
+            <div class="masonry">
+                <div v-for="(column, ci) in moreColumns" :key="ci" class="masonry-col">
+                    <div v-for="entry in column" :key="entry.project.id" class="project-card-item">
+                        <MainProjectCard :project="entry.project" variant="grid" :index="entry.index"
+                            @open="openDetail" />
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div v-if="hasNoProjects" class="paper-card paper-card-raised p-8 text-center">
             <div class="flex justify-center mb-4">
                 <BaseKiwiLoader />
@@ -135,6 +178,17 @@ const closeDetail = () => {
 
                     <!-- Content -->
                     <div class="p-4 sm:p-6 md:p-8 overflow-y-auto max-h-[calc(100vh-120px)]">
+                        <div v-if="selectedProject.images && selectedProject.images.length > 0" class="mb-6">
+                            <h3 class="text-lg font-semibold text-bark mb-3">Gallery</h3>
+                            <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                                <button v-for="(image, idx) in selectedProject.images" :key="image.id"
+                                    @click="openLightbox(idx)"
+                                    class="aspect-square rounded-lg overflow-hidden border border-paper-edge shadow-paper cursor-pointer">
+                                    <NuxtImg :src="cloudinaryThumb(image.file_url)" :alt="`${selectedProject.title} screenshot ${idx + 1}`"
+                                        class="w-full h-full object-cover" loading="lazy" />
+                                </button>
+                            </div>
+                        </div>
                         <div v-if="selectedProject.description" class="mb-6">
                             <p class="text-base sm:text-lg text-bark leading-relaxed">{{ selectedProject.description }}</p>
                         </div>
@@ -145,17 +199,6 @@ const closeDetail = () => {
                                     class="px-4 py-1.5 bg-leaf-light/30 text-leaf-dark rounded-full text-sm font-medium">
                                     {{ skill.title }}
                                 </span>
-                            </div>
-                        </div>
-                        <div v-if="selectedProject.images && selectedProject.images.length > 0" class="mb-6">
-                            <h3 class="text-lg font-semibold text-bark mb-3">Gallery</h3>
-                            <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                                <button v-for="(image, idx) in selectedProject.images" :key="image.id"
-                                    @click="openLightbox(idx)"
-                                    class="aspect-square rounded-lg overflow-hidden border border-paper-edge shadow-paper cursor-pointer">
-                                    <NuxtImg :src="cloudinaryThumb(image.file_url)" :alt="`${selectedProject.title} screenshot ${idx + 1}`"
-                                        class="w-full h-full object-cover" loading="lazy" />
-                                </button>
                             </div>
                         </div>
                         <div v-if="selectedProject.detail" class="prose prose-neutral prose-sm sm:prose-base md:prose-lg max-w-none">
@@ -262,5 +305,65 @@ body.no-scroll {
         height: 100vh;
         border-radius: 0;
     }
+}
+
+/* ---------------------------------------------------------------------
+   Featured section: large card on the left, up to two stacked on the
+   right (the second offset further down). Collapses to one column, in
+   DOM order (featured-main first), below the sm breakpoint.
+   --------------------------------------------------------------------- */
+.featured-section {
+    margin-bottom: 2rem;
+}
+
+.featured-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+}
+
+@media (min-width: 640px) {
+    .featured-grid.has-side {
+        grid-template-columns: 1.3fr 1fr;
+        align-items: start;
+    }
+}
+
+.featured-side {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+@media (min-width: 640px) {
+    .featured-side .offset-down {
+        margin-top: 2rem;
+    }
+}
+
+/* ---------------------------------------------------------------------
+   More projects: an uneven masonry built from column arrays (cards are
+   dealt into columns in turn) so DOM / reading order stays left to
+   right, top to bottom - not CSS multi-column, which reorders content.
+   --------------------------------------------------------------------- */
+.more-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: rgb(var(--c-bark));
+    margin-bottom: 1rem;
+}
+
+.masonry {
+    display: flex;
+    align-items: flex-start;
+    gap: 1.5rem;
+}
+
+.masonry-col {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    flex: 1 1 0;
+    min-width: 0;
 }
 </style>
