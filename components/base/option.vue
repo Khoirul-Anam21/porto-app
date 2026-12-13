@@ -65,15 +65,16 @@ onMounted(() => {
 }
 
 .wrapper {
-    --font-color-dark: #5C4033;
+    --font-color-dark: rgb(var(--c-bark));
     --font-color-light: #FFF;
-    --bg-color: #F8F4EC;
-    --main-color: #6B8F3C;
+    --bg-color: rgb(var(--c-paper));
+    /* deep enough for white text to clear 4.5:1 in both themes */
+    --main-color: #44632A;
     position: relative;
     width: 100%;
     height: 36px;
     background-color: var(--bg-color);
-    border: 1px solid #D4C9B8;
+    border: 1px solid rgb(var(--c-paper-edge));
     border-radius: 34px;
     display: flex;
     flex-direction: row;

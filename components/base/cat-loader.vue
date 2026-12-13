@@ -110,14 +110,14 @@
 }
 
 .zzz {
-    color: #6B8F3C;
+    color: rgb(var(--c-leaf));
     font-weight: 700;
     font-size: 15px;
     animation: zzz 2s linear infinite;
 }
 
 .bigzzz {
-    color: #4A6B28;
+    color: rgb(var(--c-leaf-dark));
     font-weight: 700;
     font-size: 25px;
     margin-left: 10px;

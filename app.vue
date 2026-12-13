@@ -2,8 +2,10 @@
 import '~/assets/css/main.css'
 import { Analytics } from '@vercel/analytics/nuxt';
 import { SpeedInsights } from '@vercel/speed-insights/vue';
-const { system, store } = useColorMode()
 
+// one source of truth for light / dark (VueUse useDark, same storage key and
+// html class that useColorMode would have used)
+useTheme()
 
 </script>
 

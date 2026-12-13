@@ -51,9 +51,9 @@ watch(status, (newStatus) => {
           <h2 class="text-2xl sm:text-3xl">About Me</h2>
           <BaseRoundDecor />
           <div class="sky-accents" aria-hidden="true">
-            <img class="decor-item accent-cloud" src="/images/nature/extracted/cloud-small.webp" alt="" width="86" height="38" decoding="async" />
-            <img class="decor-item accent-bird-1" src="/images/nature/extracted/bird-1.webp" alt="" width="28" height="11" decoding="async" />
-            <img class="decor-item accent-bird-2" src="/images/nature/extracted/bird-2.webp" alt="" width="29" height="13" decoding="async" />
+            <img class="decor-item decor-dim accent-cloud" src="/images/nature/extracted/cloud-small.webp" alt="" width="86" height="38" decoding="async" />
+            <img class="decor-item decor-dim accent-bird-1" src="/images/nature/extracted/bird-1.webp" alt="" width="28" height="11" decoding="async" />
+            <img class="decor-item decor-dim accent-bird-2" src="/images/nature/extracted/bird-2.webp" alt="" width="29" height="13" decoding="async" />
           </div>
         </div>
         <MainWavyLoader v-if="status !== 'success'" />
@@ -92,9 +92,9 @@ watch(status, (newStatus) => {
 
     <!-- one garden closing the card: flat edges sit on the card's own edges -->
     <div class="garden" aria-hidden="true">
-      <img class="garden-item garden-left" src="/images/home/hero/foliage-bottom-left.webp" alt=""
+      <img class="garden-item decor-dim garden-left" src="/images/home/hero/foliage-bottom-left.webp" alt=""
         width="733" height="478" decoding="async" />
-      <img class="garden-item garden-right" src="/images/home/hero/bush-right.webp" alt=""
+      <img class="garden-item decor-dim garden-right" src="/images/home/hero/bush-right.webp" alt=""
         width="604" height="653" decoding="async" />
     </div>
   </section>

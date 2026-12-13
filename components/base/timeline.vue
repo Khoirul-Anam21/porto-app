@@ -28,7 +28,7 @@ const mainDuration = 500; // base duration for AOS animations
 .timeline-organic-line {
     height: 100%;
     width: 3px;
-    background: linear-gradient(180deg, #6B8F3C 0%, #D4C9B8 100%);
+    background: linear-gradient(180deg, #6B8F3C 0%, rgb(var(--c-paper-edge)) 100%);
     border-radius: 2px;
 }
 

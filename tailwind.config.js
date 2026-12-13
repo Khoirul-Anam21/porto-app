@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  // darkMode: false, // before was 'class'
+  darkMode: 'class',
   content: [
     "./components/**/*.{js,vue,ts}",
     "./layouts/**/*.vue",
@@ -47,18 +47,20 @@ module.exports = {
         'loop-scroll-down': 'loop-scroll-down 60s linear infinite',
       },
       colors: {
-        // Paper tones
-        'paper': '#F8F4EC',
-        'paper-dark': '#EDE8DE',
-        'paper-shadow': '#E8E0D0',
-        'paper-edge': '#D4C9B8',
+        // Paper tones. Theme-dependent values live in CSS variables
+        // (assets/css/main.css), so every existing class switches with the theme.
+        'paper': 'rgb(var(--c-paper) / <alpha-value>)',
+        'paper-dark': 'rgb(var(--c-paper-dark) / <alpha-value>)',
+        'paper-shadow': 'rgb(var(--c-paper-shadow) / <alpha-value>)',
+        'paper-edge': 'rgb(var(--c-paper-edge) / <alpha-value>)',
+        'page': 'rgb(var(--c-page) / <alpha-value>)',
         
         // Nature accents
-        'leaf': '#6B8F3C',
-        'leaf-dark': '#4A6B28',
+        'leaf': 'rgb(var(--c-leaf) / <alpha-value>)',
+        'leaf-dark': 'rgb(var(--c-leaf-dark) / <alpha-value>)',
         'leaf-light': '#A8C97A',
-        'bark': '#5C4033',
-        'bark-light': '#8B7355',
+        'bark': 'rgb(var(--c-bark) / <alpha-value>)',
+        'bark-light': 'rgb(var(--c-bark-light) / <alpha-value>)',
         'sky': '#87CEEB',
         'sky-light': '#B8E2F8',
         'sunlight': '#F4D03F',
@@ -79,11 +81,11 @@ module.exports = {
         'accent-color': '#F0BF6C'
       },
       boxShadow: {
-        'paper': '0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.08)',
-        'paper-md': '0 4px 6px rgba(0,0,0,0.1), 0 2px 4px rgba(0,0,0,0.06)',
-        'paper-lg': '0 10px 15px rgba(0,0,0,0.1), 0 4px 6px rgba(0,0,0,0.05)',
-        'paper-hover': '0 14px 28px rgba(0,0,0,0.12), 0 10px 10px rgba(0,0,0,0.08)',
-        'paper-raised': 'inset 1px 1px 0 rgba(255,255,255,0.8), inset -1px -1px 0 rgba(0,0,0,0.06), 3px 3px 10px rgba(0,0,0,0.15), -1px -1px 0 rgba(255,255,255,0.5)',
+        'paper': 'var(--sh-paper)',
+        'paper-md': 'var(--sh-paper-md)',
+        'paper-lg': 'var(--sh-paper-lg)',
+        'paper-hover': 'var(--sh-paper-hover)',
+        'paper-raised': 'var(--sh-paper-raised)',
       },
       fontFamily: {
         sans: 'Helvetica, Arial, sans-serif'

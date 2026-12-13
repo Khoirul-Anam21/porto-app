@@ -14,15 +14,15 @@ const props = defineProps<{
     display: inline-block;
     text-align: center;
     text-decoration: none;
-    color: #5C4033;
-    background-color: #F0EDE5;
-    border: 1px solid #D4C9B8;
+    color: rgb(var(--c-bark));
+    background-color: rgb(var(--c-paper-dark));
+    border: 1px solid rgb(var(--c-paper-edge));
     border-radius: 9999px;
     transition: all 0.2s ease;
 }
 
 .comic-button:hover {
-    background-color: #E8E0D0;
+    background-color: rgb(var(--c-paper-shadow));
 }
 
 </style>

@@ -118,7 +118,7 @@ const scenery = [
     line-height: 1.3;
     font-weight: 600;
     text-align: center;
-    color: #5C4033;
+    color: rgb(var(--c-bark));
     overflow-wrap: anywhere;
 }
 
@@ -127,14 +127,14 @@ const scenery = [
     font-size: 0.8125rem;
     line-height: 1.35;
     text-align: center;
-    color: #8B7355;
+    color: rgb(var(--c-bark-light));
     overflow-wrap: anywhere;
 }
 
 .pb-divider {
     width: 100%;
     margin: var(--stack) 0;
-    border-top: 1px dashed #D4C9B8;
+    border-top: 1px dashed rgb(var(--c-paper-edge));
 }
 
 .pb-facts {
@@ -150,7 +150,7 @@ const scenery = [
     align-items: flex-start;
     font-size: 0.875rem;
     line-height: 1.35;
-    color: #8B7355;
+    color: rgb(var(--c-bark-light));
     overflow-wrap: anywhere;
 }
 
@@ -171,16 +171,16 @@ const scenery = [
     display: grid;
     place-items: center;
     height: 40px;
-    border: 1px solid #D4C9B8;
+    border: 1px solid rgb(var(--c-paper-edge));
     border-radius: 0.75rem;
-    color: #5C4033;
+    color: rgb(var(--c-bark));
     background: transparent;
     transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 
 .pb-social:hover {
-    background: #F0EDE5;
-    border-color: #8B7355;
+    background: rgb(var(--c-paper-dark));
+    border-color: rgb(var(--c-bark-light));
     transform: translateY(-1px);
 }
 
@@ -197,6 +197,8 @@ const scenery = [
     bottom: 0;
     height: auto;
     max-width: none;
+    /* day artwork: knocked back at night */
+    filter: var(--decor-filter);
 }
 
 .strip-bush { width: 130px; left: -8px; }

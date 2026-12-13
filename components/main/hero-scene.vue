@@ -1,62 +1,168 @@
 <script setup lang="ts">
-import { gsap } from 'gsap'
+const { isDark } = useTheme()
 
-const root = ref<HTMLElement | null>(null)
-let ctx: gsap.Context | null = null
+const clip = ref<HTMLElement | null>(null)
+const stage = ref<HTMLElement | null>(null)
 
-// back to front; left / top / width are % of the 3163 x 1831 wrapper
-const pieces = [
-    { name: 'sun', left: 60.29, top: 20.48, width: 13.53, w: 428, h: 429 },
-    { name: 'cloud-sun', left: 70, top: 22.17, width: 9.71, w: 307, h: 182, kind: 'cloud' },
-    { name: 'cloud-left', left: 43.41, top: 40.36, width: 11.98, w: 379, h: 179, kind: 'cloud' },
-    { name: 'bird-1', left: 46.51, top: 25.01, width: 4.24, w: 134, h: 64, kind: 'bird' },
-    { name: 'bird-2', left: 51.75, top: 31.02, width: 3.38, w: 107, h: 45, kind: 'bird' },
-    { name: 'pines-left', left: 0, top: 37.9, width: 9.74, w: 308, h: 744 },
-    { name: 'landscape-with-character', left: 0, top: 13.87, width: 100, w: 3163, h: 1577 },
+type Kind = 'celestial' | 'cloud' | 'bird' | 'stars' | 'tree' | 'ground' | 'character' | 'bug'
+
+type Piece = {
+    /** path under /public */
+    src: string
+    /** left / top / width as % of the 3163 x 1831 wrapper */
+    left: number
+    top: number
+    width: number
+    /** intrinsic size, for the width/height attributes */
+    w: number
+    h: number
+    kind: Kind
+    /** how far the piece rides the pointer: 0 is pinned, 1 is nearest */
+    depth: number
+    /** ambient loop length and phase */
+    dur?: string
+    delay?: string
+    tag?: string
+}
+
+const GROUND: Pick<Piece, 'left' | 'top' | 'width' | 'w' | 'h' | 'kind' | 'depth'> = {
+    left: 0, top: 13.87, width: 100, w: 3163, h: 1577, kind: 'ground', depth: 0,
+}
+// the character was cut out of each landscape, so it can move on its own
+const CHARACTER: Pick<Piece, 'left' | 'top' | 'width' | 'w' | 'h' | 'kind' | 'depth'> = {
+    left: 57.82, top: 52.27, width: 18.97, w: 600, h: 788, kind: 'character', depth: 0.3,
+}
+
+// back to front
+const dayPieces: Piece[] = [
+    { src: '/images/home/hero/sun', left: 60.29, top: 20.48, width: 13.53, w: 428, h: 429, kind: 'celestial', depth: 0.22, tag: 'sun', dur: '8s' },
+    { src: '/images/home/hero/cloud-sun', left: 70, top: 22.17, width: 9.71, w: 307, h: 182, kind: 'cloud', depth: 0.4, dur: '26s', delay: '-4s' },
+    { src: '/images/home/hero/cloud-left', left: 43.41, top: 40.36, width: 11.98, w: 379, h: 179, kind: 'cloud', depth: 0.52, dur: '34s', delay: '-16s' },
+    { src: '/images/home/hero/bird-1', left: 44.51, top: 25.01, width: 4.24, w: 134, h: 64, kind: 'bird', depth: 0.58, dur: '24s', delay: '-3s' },
+    { src: '/images/home/hero/bird-2', left: 49.75, top: 31.02, width: 3.38, w: 107, h: 45, kind: 'bird', depth: 0.66, dur: '30s', delay: '-17s' },
+    { src: '/images/home/hero/pines-left', left: 0, top: 37.9, width: 9.74, w: 308, h: 744, kind: 'tree', depth: 0.12, dur: '11s' },
+    { src: '/images/home/hero/landscape-no-character', ...GROUND },
+    { src: '/images/home/hero/character', ...CHARACTER },
+    { src: '/images/theme/butterfly', left: 43, top: 66.5, width: 3.8, w: 229, h: 204, kind: 'bug', depth: 0.85, dur: '17s', tag: 'fly' },
 ]
 
+// the same wrapper at night. No birds: they are asleep
+const nightPieces: Piece[] = [
+    { src: '/images/home/hero-night/stars', left: 43.41, top: 25.12, width: 15.30, w: 484, h: 354, kind: 'stars', depth: 0.18, dur: '6s' },
+    { src: '/images/home/hero-night/moon', left: 60.13, top: 20.37, width: 13.18, w: 417, h: 433, kind: 'celestial', depth: 0.22, tag: 'moon', dur: '9s' },
+    { src: '/images/home/hero-night/cloud-sun', left: 69.93, top: 21.96, width: 10.37, w: 328, h: 187, kind: 'cloud', depth: 0.4, dur: '30s', delay: '-6s' },
+    { src: '/images/home/hero-night/cloud-left', left: 43.38, top: 40.14, width: 12.11, w: 383, h: 185, kind: 'cloud', depth: 0.52, dur: '38s', delay: '-19s' },
+    { src: '/images/home/hero-night/pines-left', left: 0, top: 37.90, width: 9.74, w: 308, h: 744, kind: 'tree', depth: 0.12, dur: '13s' },
+    { src: '/images/home/hero-night/landscape-no-character', ...GROUND },
+    { src: '/images/home/hero-night/character', ...CHARACTER },
+    { src: '/images/theme/fireflies', left: 37.5, top: 69, width: 3.6, w: 229, h: 204, kind: 'bug', depth: 0.8, dur: '15s', tag: 'glow' },
+    { src: '/images/theme/fireflies', left: 48.5, top: 76, width: 2.5, w: 229, h: 204, kind: 'bug', depth: 0.92, dur: '21s', delay: '-9s', tag: 'glow' },
+]
+
+const theme = computed(() => (isDark.value ? 'night' : 'day'))
+const pieces = computed(() => (isDark.value ? nightPieces : dayPieces))
+
+// bumping the key remounts the sweep, which replays its one-shot animation
+const sweeps = ref(0)
+watch(isDark, () => { sweeps.value += 1 })
+
+/* ---- pointer parallax --------------------------------------------------
+   Each piece rides the pointer by its own --depth. The offset goes on the
+   `translate` property and the ambient loops on `transform`, so the two
+   compose instead of fighting. A transition on `translate` does the easing. */
+let frame = 0
+let tx = 0
+let ty = 0
+
+const apply = () => {
+    frame = 0
+    stage.value?.style.setProperty('--px', `${(tx * -15).toFixed(2)}px`)
+    stage.value?.style.setProperty('--py', `${(ty * -10).toFixed(2)}px`)
+}
+
+const onPointerMove = (e: PointerEvent) => {
+    const el = clip.value
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    if (!r.width || !r.height) return
+
+    // let it fall back to rest once the pointer is well clear of the hero
+    const padX = r.width * 0.4
+    const padY = r.height * 0.5
+    const near = e.clientX > r.left - padX && e.clientX < r.right + padX
+        && e.clientY > r.top - padY && e.clientY < r.bottom + padY
+
+    const clamp = (v: number) => Math.max(-1, Math.min(1, v))
+    tx = near ? clamp((e.clientX - (r.left + r.width / 2)) / (r.width / 2)) : 0
+    ty = near ? clamp((e.clientY - (r.top + r.height / 2)) / (r.height / 2)) : 0
+    if (!frame) frame = requestAnimationFrame(apply)
+}
+
 onMounted(() => {
-    if (!root.value) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-
-    ctx = gsap.context(() => {
-        // the scene fades up as one piece, so the artwork never drifts apart
-        gsap.from(root.value, { y: 24, opacity: 0, duration: 0.9, ease: 'power2.out' })
-
-        const loop = { ease: 'sine.inOut', yoyo: true, repeat: -1 }
-        gsap.utils.toArray<HTMLElement>('.hero-cloud').forEach((cloud, i) => {
-            gsap.fromTo(cloud, { x: -5 }, { x: 5, duration: 7 + i * 2, ...loop })
-        })
-        gsap.utils.toArray<HTMLElement>('.hero-bird').forEach((bird, i) => {
-            gsap.to(bird, { y: -6, duration: 1.8 + i * 0.5, ...loop })
-        })
-    }, root.value)
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches) return
+    window.addEventListener('pointermove', onPointerMove, { passive: true })
 })
 
-onBeforeUnmount(() => ctx?.revert())
+onBeforeUnmount(() => {
+    window.removeEventListener('pointermove', onPointerMove)
+    if (frame) cancelAnimationFrame(frame)
+})
 </script>
 
 <template>
-    <div class="hero-scene-clip" aria-hidden="true">
-        <div ref="root" class="hero-scene">
-            <img v-for="piece in pieces" :key="piece.name" :src="`/images/home/hero/${piece.name}.webp`" alt=""
-                :width="piece.w" :height="piece.h" decoding="async"
-                class="hero-piece" :class="piece.kind && `hero-${piece.kind}`"
-                :style="{ left: `${piece.left}%`, top: `${piece.top}%`, width: `${piece.width}%` }" />
+    <div ref="clip" class="hero-scene-clip" aria-hidden="true">
+        <!-- night sky, fading into the card colour. Always mounted so the two
+             skies can cross-fade; it costs no request -->
+        <div class="hero-sky"></div>
+
+        <div ref="stage" class="hero-stage">
+            <!-- one layer per theme. Vue keeps the outgoing layer mounted for the
+                 length of the transition, so day and night cross-fade; only the
+                 active theme's images are ever left in the DOM -->
+            <Transition name="scene">
+                <div :key="theme" class="hero-layer">
+                    <div v-for="(piece, i) in pieces" :key="i" class="hero-piece"
+                        :class="[`kind-${piece.kind}`, piece.tag && `is-${piece.tag}`]" :style="{
+                            left: `${piece.left}%`,
+                            top: `${piece.top}%`,
+                            width: `${piece.width}%`,
+                            '--depth': piece.depth,
+                            '--dur': piece.dur,
+                            '--delay': piece.delay,
+                        }">
+                        <!-- the character sits up when pointed at, and breathes the rest of the time -->
+                        <template v-if="piece.kind === 'character'">
+                            <div class="hero-char">
+                                <div class="hero-char-pose">
+                                    <img class="hero-piece-img" :src="`${piece.src}.webp`" alt=""
+                                        :width="piece.w" :height="piece.h" decoding="async" />
+                                    <span class="hero-char-glow"></span>
+                                </div>
+                                <span class="hero-char-hit"></span>
+                            </div>
+                        </template>
+                        <img v-else class="hero-piece-img" :src="`${piece.src}.webp`" alt=""
+                            :width="piece.w" :height="piece.h" decoding="async" />
+                    </div>
+                </div>
+            </Transition>
+
+            <!-- a band of light crossing the scene as the sun and moon trade places -->
+            <div v-if="sweeps" :key="sweeps" class="hero-sweep"></div>
 
             <!-- torn paper edge hiding the landscape's flat bottom -->
             <svg class="hero-torn" viewBox="0 0 1200 60" preserveAspectRatio="none" focusable="false">
                 <path
-                    d="M0,60 L0,33 L41,21 L96,37 L151,17 L211,33 L263,15 L321,30 L385,13 L451,31 L506,18 L571,34 L629,16 L691,32 L753,14 L816,30 L871,18 L931,33 L991,15 L1051,29 L1111,16 L1161,31 L1200,19 L1200,60 Z"
-                    fill="#F8F4EC" />
+                    d="M0,60 L0,33 L41,21 L96,37 L151,17 L211,33 L263,15 L321,30 L385,13 L451,31 L506,18 L571,34 L629,16 L691,32 L753,14 L816,30 L871,18 L931,33 L991,15 L1051,29 L1111,16 L1161,31 L1200,19 L1200,60 Z" />
             </svg>
 
             <!-- complete cut-outs, so the overflow past the card edge is never a straight cut -->
-            <img class="hero-cutout cutout-bush" src="/images/nature/extracted/bush-round.webp" alt=""
+            <img class="hero-cutout cutout-bush decor-dim" src="/images/nature/extracted/bush-round.webp" alt=""
                 width="143" height="88" decoding="async" />
-            <img class="hero-cutout cutout-shrub" src="/images/nature/extracted/shrub-leafy.webp" alt=""
+            <img class="hero-cutout cutout-shrub decor-dim" src="/images/nature/extracted/shrub-leafy.webp" alt=""
                 width="54" height="88" decoding="async" />
-            <img class="hero-cutout cutout-rock" src="/images/nature/extracted/rock-medium.webp" alt=""
+            <img class="hero-cutout cutout-rock decor-dim" src="/images/nature/extracted/rock-medium.webp" alt=""
                 width="50" height="34" decoding="async" />
         </div>
     </div>
@@ -72,23 +178,226 @@ onBeforeUnmount(() => ctx?.revert())
     pointer-events: none;
 }
 
-.hero-scene {
+.hero-sky {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    /* the hero is full-bleed, so these are the card's own top corners */
+    border-radius: 1rem 1rem 0 0;
+    background: linear-gradient(180deg, #151D2B 0%, #24354D 58%, rgb(var(--c-paper)) 100%);
+    opacity: 0;
+    transition: opacity 900ms ease;
+}
+
+.dark .hero-sky {
+    opacity: 1;
+}
+
+.hero-stage {
     position: relative;
     aspect-ratio: 3163 / 1831;
     width: 160%;
     margin-left: -60%;
+    animation: hero-intro 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hero-layer {
+    position: absolute;
+    inset: 0;
 }
 
 .hero-piece {
     position: absolute;
+    /* pointer parallax; the ambient loops use `transform`, so they compose */
+    translate: calc(var(--px, 0px) * var(--depth, 0)) calc(var(--py, 0px) * var(--depth, 0));
+    transition:
+        translate 800ms cubic-bezier(0.22, 1, 0.36, 1),
+        transform 780ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 750ms ease;
+}
+
+.hero-piece-img {
+    display: block;
+    width: 100%;
     height: auto;
     max-width: none;
     user-select: none;
 }
 
-.hero-bird,
-.hero-cutout {
-    display: none;
+/* ---- ambient life ------------------------------------------------------ */
+
+.kind-cloud .hero-piece-img {
+    animation: cloud-drift var(--dur, 28s) ease-in-out var(--delay, 0s) infinite;
+}
+
+.kind-bird .hero-piece-img {
+    animation: bird-fly var(--dur, 24s) linear var(--delay, 0s) infinite;
+}
+
+.kind-tree .hero-piece-img {
+    transform-origin: 50% 100%;
+    animation: sway var(--dur, 12s) ease-in-out infinite;
+}
+
+.kind-stars .hero-piece-img {
+    animation: twinkle var(--dur, 6s) ease-in-out infinite;
+}
+
+.is-sun .hero-piece-img {
+    animation:
+        pulse-soft var(--dur, 8s) ease-in-out infinite,
+        sun-glow var(--dur, 8s) ease-in-out infinite;
+}
+
+.is-moon .hero-piece-img {
+    animation:
+        pulse-soft var(--dur, 9s) ease-in-out infinite,
+        moon-glow var(--dur, 9s) ease-in-out infinite;
+}
+
+/* the butterfly wanders and beats its wings */
+.is-fly .hero-piece-img {
+    animation:
+        bug-drift var(--dur, 16s) ease-in-out var(--delay, 0s) infinite,
+        wing 0.42s ease-in-out infinite,
+        bug-fade calc(var(--dur, 16s) / 2) ease-in-out var(--delay, 0s) infinite;
+}
+
+/* the fireflies wander and blink instead */
+.is-glow .hero-piece-img {
+    animation:
+        bug-drift var(--dur, 16s) ease-in-out var(--delay, 0s) infinite,
+        firefly-blink calc(var(--dur, 16s) / 5) ease-in-out var(--delay, 0s) infinite;
+}
+
+/* ---- the character ----------------------------------------------------- */
+
+.hero-char {
+    position: relative;
+}
+
+.hero-char-pose {
+    position: relative;
+    /* where he meets the rock, so a lean pivots from the seat */
+    transform-origin: 46% 95%;
+    transition: transform 620ms cubic-bezier(0.34, 1.28, 0.64, 1);
+}
+
+.hero-char .hero-piece-img {
+    transform-origin: 50% 97%;
+    animation: char-breathe 4.8s ease-in-out infinite;
+}
+
+/* the laptop lighting his face; much stronger once the sun is down */
+.hero-char-glow {
+    position: absolute;
+    left: 4%;
+    top: 24%;
+    width: 64%;
+    height: 42%;
+    border-radius: 50%;
+    background: radial-gradient(closest-side,
+            rgba(255, 244, 208, 0.75),
+            rgba(255, 233, 166, 0.28) 55%,
+            transparent 74%);
+    mix-blend-mode: screen;
+    opacity: var(--glow, 0.16);
+    animation: char-glow 5.4s ease-in-out infinite;
+    pointer-events: none;
+}
+
+.dark .hero-char-glow {
+    --glow: 0.55;
+}
+
+/* the only part of the scene that takes the pointer */
+.hero-char-hit {
+    position: absolute;
+    inset: -8% -12% -4%;
+    pointer-events: auto;
+}
+
+.hero-char:hover .hero-char-pose {
+    transform: translateY(-1.1%) rotate(-0.85deg) scale(1.012);
+}
+
+.hero-char:hover .hero-char-glow {
+    --glow: 0.3;
+    animation-duration: 2.6s;
+}
+
+/* kept under 1 at the flicker's peak, so the face never blows out */
+.dark .hero-char:hover .hero-char-glow {
+    --glow: 0.72;
+}
+
+@media (hover: none) {
+    .hero-char-hit {
+        display: none;
+    }
+}
+
+/* ---- day <-> night ----------------------------------------------------- */
+
+.scene-enter-active,
+.scene-leave-active {
+    /* longest of the layer's own transitions: Vue waits on this before
+       unmounting the outgoing layer, so the per-piece moves must be shorter */
+    transition: opacity 900ms ease;
+}
+
+.scene-leave-active {
+    /* the outgoing layer is already absolute, so the two simply stack */
+    pointer-events: none;
+}
+
+.scene-enter-from,
+.scene-leave-to {
+    opacity: 0;
+}
+
+/* the sun sets and the moon rises, whichever way the switch goes */
+.scene-enter-from .kind-celestial,
+.scene-leave-to .kind-celestial {
+    transform: translateY(34%) scale(0.9);
+}
+
+.scene-enter-from .kind-stars,
+.scene-leave-to .kind-stars {
+    transform: scale(0.94);
+}
+
+.scene-enter-from .kind-cloud,
+.scene-leave-to .kind-cloud {
+    transform: translateX(-7%);
+}
+
+.scene-enter-from .kind-bug,
+.scene-enter-from .kind-bird,
+.scene-leave-to .kind-bug,
+.scene-leave-to .kind-bird {
+    transform: scale(0.6);
+}
+
+/* ---- fixed furniture --------------------------------------------------- */
+
+.hero-sweep {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(104deg,
+            transparent 34%,
+            rgba(255, 246, 219, 0.3) 50%,
+            transparent 66%);
+    animation: sweep 950ms ease-out both;
+}
+
+.dark .hero-sweep {
+    background: linear-gradient(104deg,
+            transparent 34%,
+            rgba(190, 214, 255, 0.26) 50%,
+            transparent 66%);
 }
 
 .hero-torn {
@@ -101,9 +410,14 @@ onBeforeUnmount(() => ctx?.revert())
     height: 7%;
 }
 
+.hero-torn path {
+    fill: rgb(var(--c-paper));
+}
+
 .hero-cutout {
     position: absolute;
     z-index: 3;
+    display: none;
     height: auto;
     max-width: none;
 }
@@ -112,18 +426,112 @@ onBeforeUnmount(() => ctx?.revert())
     left: -28px;
     bottom: 1%;
     width: 130px;
+    transform-origin: 50% 100%;
+    animation: sway 9s ease-in-out infinite;
 }
 
 .cutout-shrub {
     right: -30px;
     bottom: 3%;
     width: 50px;
+    transform-origin: 50% 100%;
+    animation: sway 7.5s ease-in-out -3s infinite;
 }
 
 .cutout-rock {
     right: -22px;
     bottom: 0;
     width: 46px;
+}
+
+/* ---- keyframes --------------------------------------------------------- */
+
+@keyframes sweep {
+    0% { transform: translateX(-55%); opacity: 0; }
+    30% { opacity: 1; }
+    100% { transform: translateX(55%); opacity: 0; }
+}
+
+@keyframes hero-intro {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes cloud-drift {
+    0% { transform: translate(-16%, 0); }
+    50% { transform: translate(16%, -9%); }
+    100% { transform: translate(-16%, 0); }
+}
+
+@keyframes bird-fly {
+    0% { transform: translate(-70%, 22%); opacity: 0; }
+    8% { opacity: 0.95; }
+    27% { transform: translate(50%, -28%); }
+    52% { transform: translate(165%, 10%); }
+    76% { transform: translate(280%, -32%); }
+    92% { opacity: 0.95; }
+    100% { transform: translate(400%, 12%); opacity: 0; }
+}
+
+@keyframes sway {
+    0%, 100% { transform: rotate(-0.6deg); }
+    50% { transform: rotate(0.6deg); }
+}
+
+@keyframes twinkle {
+    0%, 100% { opacity: 0.7; }
+    50% { opacity: 1; }
+}
+
+@keyframes pulse-soft {
+    0%, 100% { scale: 1; }
+    50% { scale: 1.028; }
+}
+
+@keyframes sun-glow {
+    0%, 100% { filter: drop-shadow(0 0 16px rgba(255, 214, 120, 0.3)); }
+    50% { filter: drop-shadow(0 0 30px rgba(255, 214, 120, 0.48)); }
+}
+
+@keyframes moon-glow {
+    0%, 100% { filter: drop-shadow(0 0 20px rgba(255, 248, 222, 0.38)); }
+    50% { filter: drop-shadow(0 0 32px rgba(255, 248, 222, 0.58)); }
+}
+
+@keyframes bug-drift {
+    0% { transform: translate(0, 0); }
+    22% { transform: translate(85%, -60%); }
+    45% { transform: translate(-20%, -105%); }
+    68% { transform: translate(-95%, -42%); }
+    85% { transform: translate(-40%, 12%); }
+    100% { transform: translate(0, 0); }
+}
+
+@keyframes wing {
+    0%, 100% { scale: 1 1; }
+    50% { scale: 0.78 1; }
+}
+
+@keyframes bug-fade {
+    0%, 100% { opacity: 0.74; }
+    45% { opacity: 1; }
+}
+
+@keyframes firefly-blink {
+    0%, 100% { opacity: 0.2; }
+    35% { opacity: 1; }
+    62% { opacity: 0.48; }
+}
+
+@keyframes char-breathe {
+    0%, 100% { transform: translateY(0) scaleY(1); }
+    50% { transform: translateY(-0.7%) scaleY(1.011); }
+}
+
+@keyframes char-glow {
+    0%, 100% { opacity: var(--glow, 0.16); }
+    42% { opacity: calc(var(--glow, 0.16) * 1.3); }
+    68% { opacity: calc(var(--glow, 0.16) * 0.78); }
 }
 
 @container (min-width: 640px) {
@@ -133,16 +541,49 @@ onBeforeUnmount(() => ctx?.revert())
         display: flow-root;
     }
 
-    .hero-scene {
+    .hero-stage {
         width: 100%;
         margin-left: 0;
         /* 13.87% of the wrapper height == 8.03% of its width: lifts the canopy 40px above the card */
         margin-top: calc(-8.03% - 40px);
     }
 
-    .hero-bird,
     .hero-cutout {
         display: block;
+    }
+}
+
+@container (max-width: 639px) {
+    .kind-bird {
+        display: none;
+    }
+
+    .hero-char-hit {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero-stage,
+    .hero-piece-img,
+    .hero-char-glow,
+    .hero-cutout,
+    .hero-sweep {
+        animation: none !important;
+    }
+
+    .hero-sweep {
+        display: none;
+    }
+
+    .hero-piece,
+    .hero-char-pose,
+    .hero-sky {
+        transition: none;
+    }
+
+    .hero-char:hover .hero-char-pose {
+        transform: none;
     }
 }
 </style>

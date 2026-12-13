@@ -2,6 +2,108 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ---------------------------------------------------------------------------
+   Theme tokens. Colours are bare "R G B" triplets so Tailwind can apply its own
+   alpha to them (see tailwind.config.js), which lets every existing bg-paper /
+   text-bark / border-paper-edge class switch with the theme.
+   --------------------------------------------------------------------------- */
+:root {
+    --c-paper: 248 244 236;
+    --c-paper-dark: 237 232 222;
+    --c-paper-shadow: 232 224 208;
+    --c-paper-edge: 212 201 184;
+    --c-bark: 92 64 51;
+    /* #7A6349: 5.2:1 on paper, where the old #8B7355 fell short of AA */
+    --c-bark-light: 122 99 73;
+    --c-leaf: 107 143 60;
+    --c-leaf-dark: 74 107 40;
+    --c-page: 248 244 236;
+
+    /* specialty-card pastels */
+    --fill-1: #F6CFC8;
+    --fill-2: #F8E3AE;
+    --fill-3: #DCD0EC;
+    --fill-4: #D3E8C6;
+
+    /* paper relief */
+    --sh-hi: rgba(255, 255, 255, 0.7);
+    --sh-hi-strong: rgba(255, 255, 255, 0.8);
+    --sh-hi-soft: rgba(255, 255, 255, 0.5);
+    --sh-in: rgba(0, 0, 0, 0.05);
+    --sh-in-strong: rgba(0, 0, 0, 0.06);
+
+    --sh-paper: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.08);
+    --sh-paper-md: 0 4px 6px rgba(0, 0, 0, 0.1), 0 2px 4px rgba(0, 0, 0, 0.06);
+    --sh-paper-lg: 0 10px 15px rgba(0, 0, 0, 0.1), 0 4px 6px rgba(0, 0, 0, 0.05);
+    --sh-paper-hover: 0 14px 28px rgba(0, 0, 0, 0.12), 0 10px 10px rgba(0, 0, 0, 0.08);
+    --sh-paper-raised:
+        inset 1px 1px 0 var(--sh-hi-strong),
+        inset -1px -1px 0 var(--sh-in-strong),
+        3px 3px 10px rgba(0, 0, 0, 0.15),
+        -1px -1px 0 var(--sh-hi-soft);
+
+    /* the shadow a paper cut-out casts on the card */
+    --decor-cast: rgba(92, 64, 51, 0.22);
+    --decor-filter: brightness(1) saturate(1);
+
+    /* page texture (one value: var() is not substituted inside a url() string) */
+    --page-texture:
+        radial-gradient(circle at 20% 80%, rgba(107, 143, 60, 0.05) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(135, 206, 235, 0.05) 0%, transparent 50%),
+        url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23d4c9b8' fill-opacity='0.15'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+
+    /* mobile profile sheet */
+    --sheet-cast: rgba(92, 64, 51, 0.12);
+    --sheet-cast-strong: rgba(92, 64, 51, 0.22);
+}
+
+.dark {
+    --c-paper: 24 33 50;
+    --c-paper-dark: 33 44 66;
+    --c-paper-shadow: 38 50 73;
+    --c-paper-edge: 58 72 99;
+    --c-bark: 240 233 218;
+    --c-bark-light: 174 184 201;
+    /* lifted so leaf-coloured text still reads on the dark card */
+    --c-leaf: 156 196 95;
+    --c-leaf-dark: 168 201 122;
+    --c-page: 16 22 35;
+
+    /* the same pastels, deepened so the light ink on them still reads */
+    --fill-1: #4A3340;
+    --fill-2: #4A4230;
+    --fill-3: #3A3552;
+    --fill-4: #31452F;
+
+    --sh-hi: rgba(255, 255, 255, 0.06);
+    --sh-hi-strong: rgba(255, 255, 255, 0.08);
+    --sh-hi-soft: rgba(255, 255, 255, 0.04);
+    --sh-in: rgba(0, 0, 0, 0.3);
+    --sh-in-strong: rgba(0, 0, 0, 0.35);
+
+    --sh-paper: 0 1px 3px rgba(0, 0, 0, 0.5), 0 1px 2px rgba(0, 0, 0, 0.4);
+    --sh-paper-md: 0 4px 6px rgba(0, 0, 0, 0.45), 0 2px 4px rgba(0, 0, 0, 0.35);
+    --sh-paper-lg: 0 10px 15px rgba(0, 0, 0, 0.45), 0 4px 6px rgba(0, 0, 0, 0.3);
+    --sh-paper-hover: 0 14px 28px rgba(0, 0, 0, 0.5), 0 10px 10px rgba(0, 0, 0, 0.4);
+    --sh-paper-raised:
+        inset 1px 1px 0 var(--sh-hi-strong),
+        inset -1px -1px 0 var(--sh-in-strong),
+        3px 3px 10px rgba(0, 0, 0, 0.5),
+        -1px -1px 0 var(--sh-hi-soft);
+
+    --decor-cast: rgba(0, 0, 0, 0.45);
+    /* night keeps the cut-outs from glowing against the dark card */
+    --decor-filter: brightness(.75) saturate(.85);
+
+    --page-texture:
+        radial-gradient(circle at 20% 80%, rgba(107, 143, 60, 0.07) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(90, 130, 190, 0.08) 0%, transparent 50%),
+        url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%233a4863' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+
+    --sheet-cast: rgba(0, 0, 0, 0.45);
+    --sheet-cast-strong: rgba(0, 0, 0, 0.6);
+}
+
 @layer base {
     html {
         @apply scroll-smooth
@@ -16,7 +118,8 @@
     }
     
     body {
-        @apply bg-paper text-bark
+        @apply bg-page text-bark;
+        transition: background-color 0.3s ease, color 0.3s ease;
     }
 }
 
@@ -28,17 +131,13 @@
     .paper-card {
         @apply bg-paper rounded-2xl transition-all duration-300;
         box-shadow:
-            inset 1px 1px 0 rgba(255,255,255,0.7),
-            inset -1px -1px 0 rgba(0,0,0,0.05),
-            0 1px 3px rgba(0,0,0,0.12);
+            inset 1px 1px 0 var(--sh-hi),
+            inset -1px -1px 0 var(--sh-in),
+            0 1px 3px rgba(0, 0, 0, 0.12);
     }
     
     .paper-card-raised {
-        box-shadow:
-            inset 1px 1px 0 rgba(255,255,255,0.8),
-            inset -1px -1px 0 rgba(0,0,0,0.06),
-            3px 3px 10px rgba(0,0,0,0.15),
-            -1px -1px 0 rgba(255,255,255,0.5);
+        box-shadow: var(--sh-paper-raised);
     }
     
     .paper-card:hover {
@@ -59,7 +158,7 @@
         position: absolute;
         inset: 0;
         border-radius: inherit;
-        box-shadow: inset 0 2px 4px rgba(0,0,0,0.06);
+        box-shadow: inset 0 2px 4px var(--sh-in-strong);
         pointer-events: none;
     }
     
@@ -81,10 +180,8 @@
     }
     
     .paper-chip {
-        @apply px-4 py-1 rounded-full text-sm font-medium;
-        background: #F0EDE5;
-        border: 1px solid #D4C9B8;
-        color: #5C4033;
+        @apply px-4 py-1 rounded-full text-sm font-medium bg-paper-dark text-bark;
+        border: 1px solid rgb(var(--c-paper-edge));
     }
     
     .paper-chip:hover {
@@ -103,5 +200,33 @@
 @layer utilities {
     .paused {
         animation-play-state: paused;
+    }
+
+    /* paper cut-out decorations: a cut edge, then the shadow it casts */
+    .decor-img {
+        filter:
+            var(--decor-filter)
+            drop-shadow(0 1px 0 rgb(var(--c-paper)))
+            drop-shadow(0 3px 5px var(--decor-cast));
+    }
+
+    /* day artwork reused at night: knock it back so it does not glow */
+    .decor-dim {
+        filter: var(--decor-filter);
+    }
+
+    .float-soft {
+        animation: float-soft 6s ease-in-out infinite;
+    }
+}
+
+@keyframes float-soft {
+    0%, 100% { translate: 0 0; }
+    50% { translate: 0 -6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .float-soft {
+        animation: none;
     }
 }

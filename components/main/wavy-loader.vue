@@ -26,7 +26,7 @@
     background-color: #A8C97A;
     border: 2px;
     border-style: solid;
-    border-color: #6B8F3C;
+    border-color: rgb(var(--c-leaf));
     animation: wave 1.5s infinite ease-in-out;
     transition: background-color 0.3s ease;
 }

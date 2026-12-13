@@ -9,17 +9,7 @@ const route = useRoute()
 // the home hero deliberately breaks out of the content card
 const isHome = computed(() => route.path === '/')
 
-const colorMode = useColorMode();
 const stateStore = useStateStore();
-const toggleDarkTheme = () => {
-    if (colorMode.value === 'light') {
-        colorMode.value = 'dark';
-        return;
-    }
-    colorMode.value = 'light';
-};
-
-const isDark = computed(() => colorMode.value === 'dark');
 
 /* ---- mobile profile sheet ------------------------------------------------
    The collapsed bar has a fixed height, so the page's bottom margin never
@@ -88,19 +78,6 @@ onBeforeUnmount(() => {
 
 <template>
     <div class="layout-root">
-        <!-- Dark mode toggle -->
-        <!-- <div class="fixed w-full z-50 top-1/3 right-0 bg-slate-400">
-            <div @click="toggleDarkTheme"
-                class="absolute top-1/2 left-0 w-24 h-24 rounded-full -translate-x-1/2 flex items-center justify-center side-btn shadow-lg cursor-pointer">
-                <div class="flex justify-between w-full p-3"
-                    :class="{ 'animate-rotate fill-mode-forward': isDark, 'animate-rotateback fill-mode-forward': !isDark }">
-                    <Icon name="material-symbols:dark-mode-outline"
-                        :class="{ 'rotate-180': !isDark, '-rotate-180': isDark }" size="28" />
-                    <Icon name="material-symbols:light-mode-outline" size="28" />
-                </div>
-            </div>
-        </div> -->
-
         <!-- Layout -->
         <div class="relative paper-bg w-full h-max flex flex-col md:flex-row-reverse px-5 sm:px-24 md:px-8 lg:px-4 xl:px-24 py-6 sm:py-14 overflow-x-clip">
             <div class="content-col w-full min-w-0 flex flex-col justify-start gap-0">
@@ -203,9 +180,9 @@ onBeforeUnmount(() => {
     gap: 0.4rem;
     height: calc(var(--sheet-bar-h) + env(safe-area-inset-bottom, 0px));
     padding: 0.5rem 0.9rem calc(0.5rem + env(safe-area-inset-bottom, 0px));
-    background: #F8F4EC;
-    border-top: 1px solid #D4C9B8;
-    box-shadow: 0 -4px 14px rgba(92, 64, 51, 0.12);
+    background: rgb(var(--c-paper));
+    border-top: 1px solid rgb(var(--c-paper-edge));
+    box-shadow: 0 -4px 14px var(--sheet-cast);
 }
 
 .sheet-bar-row {
@@ -222,7 +199,7 @@ onBeforeUnmount(() => {
     border-radius: 9999px;
     object-fit: cover;
     flex: none;
-    border: 2px solid #D4C9B8;
+    border: 2px solid rgb(var(--c-paper-edge));
 }
 
 .sheet-bar-name {
@@ -231,7 +208,7 @@ onBeforeUnmount(() => {
     text-align: left;
     font-size: 0.9375rem;
     font-weight: 600;
-    color: #5C4033;
+    color: rgb(var(--c-bark));
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -242,7 +219,7 @@ onBeforeUnmount(() => {
     width: 2.5rem;
     height: 0.3rem;
     border-radius: 9999px;
-    background: #D4C9B8;
+    background: rgb(var(--c-paper-edge));
     flex: none;
 }
 
@@ -262,9 +239,9 @@ onBeforeUnmount(() => {
     display: flex;
     flex-direction: column;
     max-height: 85dvh;
-    background: #F8F4EC;
+    background: rgb(var(--c-paper));
     border-radius: 1.25rem 1.25rem 0 0;
-    box-shadow: 0 -10px 30px rgba(92, 64, 51, 0.22);
+    box-shadow: 0 -10px 30px var(--sheet-cast-strong);
     padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
@@ -288,8 +265,8 @@ onBeforeUnmount(() => {
     width: 2rem;
     height: 2rem;
     border-radius: 9999px;
-    background: #EDE8DE;
-    color: #5C4033;
+    background: rgb(var(--c-paper-dark));
+    color: rgb(var(--c-bark));
 }
 
 .sheet-body {
@@ -332,12 +309,10 @@ onBeforeUnmount(() => {
 }
 
 .paper-bg {
-    background-color: #F8F4EC;
-    background-image: 
-        radial-gradient(circle at 20% 80%, rgba(107, 143, 60, 0.05) 0%, transparent 50%),
-        radial-gradient(circle at 80% 20%, rgba(135, 206, 235, 0.05) 0%, transparent 50%),
-        url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23d4c9b8' fill-opacity='0.15'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    background-color: rgb(var(--c-page));
+    background-image: var(--page-texture);
     width: 100%;
     height: max-content;
+    transition: background-color 0.3s ease;
 }
 </style>

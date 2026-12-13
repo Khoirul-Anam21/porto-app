@@ -1,6 +1,7 @@
 <script setup lang="ts">
 
-const fills = ['#F6CFC8', '#F8E3AE', '#DCD0EC', '#D3E8C6'];
+// theme-aware pastels: see --fill-* in assets/css/main.css
+const fills = ['var(--fill-1)', 'var(--fill-2)', 'var(--fill-3)', 'var(--fill-4)'];
 
 const props = defineProps<{
     indexColor: number

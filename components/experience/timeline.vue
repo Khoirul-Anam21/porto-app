@@ -59,7 +59,7 @@ onMounted(() => {
                 <div v-if="isOverflowing"
                     class="sticky bottom-0 left-0 w-full h-16 bg-gradient-to-t from-paper via-paper/80 to-transparent flex items-end justify-center pb-2">
                     <button @click="expanded = !expanded"
-                        class="text-xs md:text-sm font-semibold text-leaf hover:text-leaf-dark transition-colors">
+                        class="text-xs md:text-sm font-semibold text-leaf-dark hover:text-leaf transition-colors">
                         {{ expanded ? '← Show less' : 'Show more →' }}
                     </button>
                 </div>

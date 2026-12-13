@@ -10,6 +10,10 @@ const experience_types: Ref<ExperienceType[] | null> = computed(() => exData.val
 const skills: Ref<Skill[] | null> = computed(() => skData.value ? [...skData.value] : null);
 
 const drawerOpen = ref(true)
+
+// only the active theme's art is requested
+const { isDark } = useTheme()
+const skyArt = computed(() => (isDark.value ? '/images/theme/stars.webp' : '/images/theme/birds.webp'))
 const { initExperiencesAnimations, initExperiencesContentAnimations } = usePageAnimations()
 
 const getExperienceTypeById = (id: number) => {
@@ -34,6 +38,9 @@ watch([exStatus, skStatus], ([exStat, skStat]) => {
         <div class="py-2 md:py-11 lg:py-16 min-w-0 transition-all duration-[400ms] ease-[cubic-bezier(0.4,0,0.2,1)]"
              :class="{ 'md:pr-[140px]': drawerOpen }">
             <div class="flex flex-col md:flex-row md:items-center h-max pb-4 px-2 md:pb-10">
+                <!-- art stays on the left: the skill drawer owns the right edge -->
+                <img class="exp-birds decor-img float-soft" :src="skyArt" alt="" width="233"
+                    height="253" decoding="async" aria-hidden="true" />
                 <div class="relative h-10 inline-flex w-max items-center mr-4">
                     <div class="w-28 h-1 bg-paper-edge"></div>
                     <BaseRoundDecor class="absolute right-0 border-4 border-paper scale-150" />
@@ -51,6 +58,10 @@ watch([exStatus, skStatus], ([exStat, skStat]) => {
             </div>
         </div>
 
+        <BaseGroundScene grass="/images/projects/grass.webp" :grass-w="308" :grass-h="194" :grass-width="230"
+            align="left"
+            :objects="[{ src: '/images/home/hero/backpack.webp', w: 257, h: 289, width: 100, x: 62 }]" />
+
         <MainSkillDrawer
             v-if="skills"
             :skills="skills"
@@ -58,3 +69,22 @@ watch([exStatus, skStatus], ([exStat, skStat]) => {
         />
     </section>
 </template>
+
+<style scoped>
+.exp-birds {
+    display: block;
+    flex: none;
+    width: 48px;
+    height: auto;
+    max-width: none;
+    margin-bottom: 0.5rem;
+    user-select: none;
+}
+
+@media (min-width: 768px) {
+    .exp-birds {
+        width: 80px;
+        margin: 0 0.75rem 0 0;
+    }
+}
+</style>
