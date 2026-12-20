@@ -56,10 +56,21 @@
     --sheet-cast: rgba(92, 64, 51, 0.12);
     --sheet-cast-strong: rgba(92, 64, 51, 0.22);
 
-    /* neo-brutalist project cards: hard ink outline + flat offset shadow,
-       no blur, so these stay separate from the soft --sh-paper-* tokens */
-    --nb-ink: 61 42 35;
-    --nb-shadow: 61 42 35;
+    /* three scissor-cut silhouettes, shared by every paper piece (project
+       cards, their covers, filter/tech chips, tape). Percentage points so
+       one shape works at any box size; cycle them by index (index % 3) so
+       the same card always gets the same cut - no randomness. Shapes, not
+       colours, so they are not theme-dependent. */
+    --paper-cut-1: polygon(2% 0%, 30% 3%, 60% 1%, 90% 2%, 100% 2%, 97% 35%, 100% 65%, 98% 98%, 100% 98%, 70% 100%, 40% 97%, 10% 100%, 0% 100%, 3% 65%, 0% 35%, 2% 2%);
+    --paper-cut-2: polygon(0% 2%, 25% 0%, 55% 2%, 85% 0%, 100% 3%, 98% 30%, 100% 60%, 97% 90%, 100% 100%, 75% 98%, 45% 100%, 20% 98%, 0% 100%, 2% 70%, 0% 40%, 3% 15%);
+    --paper-cut-3: polygon(3% 0%, 35% 2%, 65% 0%, 95% 2%, 100% 0%, 99% 25%, 100% 55%, 98% 85%, 100% 97%, 80% 100%, 50% 98%, 20% 100%, 0% 97%, 1% 60%, 0% 25%, 1% 5%);
+
+    /* a torn/washi-tape strip: straight long edges, zigzag short ends */
+    --paper-tape-cut: polygon(6% 0%, 0% 16%, 6% 33%, 0% 50%, 6% 67%, 0% 84%, 6% 100%, 94% 100%, 100% 84%, 94% 67%, 100% 50%, 94% 33%, 100% 16%, 94% 0%);
+
+    /* the popup sheet: a torn/wavy top edge, straight sides and bottom -
+       subtle at dialog scale, unlike the card cuts above */
+    --paper-modal-top-cut: polygon(0% 3%, 8% 0%, 16% 2%, 24% 0%, 32% 2%, 40% 0%, 48% 2%, 56% 0%, 64% 2%, 72% 0%, 80% 2%, 88% 0%, 96% 2%, 100% 0%, 100% 100%, 0% 100%);
 }
 
 .dark {
@@ -107,11 +118,6 @@
 
     --sheet-cast: rgba(0, 0, 0, 0.45);
     --sheet-cast-strong: rgba(0, 0, 0, 0.6);
-
-    /* light ink line reads on a dark card; a black hard shadow reads
-       against the dark page better than a pale one would */
-    --nb-ink: 232 224 208;
-    --nb-shadow: 0 0 0;
 }
 
 @layer base {
@@ -189,15 +195,30 @@
         box-shadow: 0 1px 4px rgba(107, 143, 60, 0.3);
     }
     
+    /* a small cut piece of paper - used for filter and tech chips. The
+       clip-path shape comes from data-shape="0|1|2" (see --paper-cut-*);
+       drop-shadow lives on this element's own filter since a chip has no
+       separate wrapper, and a flat shape still casts a clean drop-shadow
+       even once clipped. */
     .paper-chip {
-        @apply px-4 py-1 rounded-full text-sm font-medium bg-paper-dark text-bark;
-        border: 1px solid rgb(var(--c-paper-edge));
+        @apply px-4 py-1 text-sm font-medium text-bark;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--chip-tint, rgb(var(--c-paper-dark)));
+        transform: rotate(var(--chip-tilt, 0deg));
+        filter: drop-shadow(0 2px 3px var(--decor-cast));
+        transition: transform 0.15s ease-out, filter 0.15s ease-out;
     }
-    
+
+    .paper-chip[data-shape="0"] { clip-path: var(--paper-cut-1); }
+    .paper-chip[data-shape="1"] { clip-path: var(--paper-cut-2); }
+    .paper-chip[data-shape="2"] { clip-path: var(--paper-cut-3); }
+
     .paper-chip:hover {
-        @apply bg-paper-edge;
+        filter: drop-shadow(0 3px 5px var(--decor-cast));
     }
-    
+
     .primary-btn {
         @apply paper-btn
     }
@@ -227,6 +248,15 @@
 
     .float-soft {
         animation: float-soft 6s ease-in-out infinite;
+    }
+
+    /* soft layered shadow for a clipped (clip-path) paper piece - put this
+       on the unclipped wrapper, never on the clipped element itself, since
+       clip-path would cut a box-shadow off at its own edge. */
+    .paper-cast {
+        filter:
+            drop-shadow(0 2px 2px var(--decor-cast))
+            drop-shadow(0 8px 12px var(--decor-cast));
     }
 }
 

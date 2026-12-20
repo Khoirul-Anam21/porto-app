@@ -101,6 +101,39 @@ const moreColumns = computed(() => {
     return columns;
 })
 
+// a torn-paper strip between Featured and More projects: a zigzag top
+// edge and a zigzag bottom edge, out of phase, built from plain index
+// math (no randomness) so it renders identically every time
+const TORN_TEETH = 16;
+const tornStripClipPath = computed(() => {
+    const top: string[] = [];
+    const bottom: string[] = [];
+    for (let i = 0; i <= TORN_TEETH; i++) {
+        const x = (i / TORN_TEETH) * 100;
+        const topY = i % 2 === 0 ? 0 : 55;
+        const bottomY = i % 2 === 0 ? 100 : 45;
+        top.push(`${x}% ${topY}%`);
+        bottom.unshift(`${x}% ${bottomY}%`);
+    }
+    return `polygon(${[...top, ...bottom].join(', ')})`;
+});
+
+// stagger each masonry column by a few pixels, cycled (not monotonic, so
+// it still looks organic past 3 columns)
+const COLUMN_STAGGER = [0, 16, 7, 24];
+const columnStagger = (ci: number) => `${COLUMN_STAGGER[ci % COLUMN_STAGGER.length]}px`;
+
+// the popup's own back sheet tint, cycled by project id so it stays the
+// same every time a given project is opened
+const MODAL_BACK_TINTS = ['var(--fill-3)', 'var(--fill-1)', 'var(--fill-4)', 'var(--fill-2)'];
+const modalBackTint = computed(() => {
+    if (!selectedProject.value) return MODAL_BACK_TINTS[0];
+    return MODAL_BACK_TINTS[selectedProject.value.id % MODAL_BACK_TINTS.length];
+});
+
+const TECH_CHIP_TILTS = [-1.2, 1.4, -0.8, 1.1];
+const TECH_CHIP_TINTS = ['var(--fill-1)', 'var(--fill-2)', 'var(--fill-3)', 'var(--fill-4)'];
+
 const openDetail = (project: Project) => {
     selectedProject.value = project;
     document.body.classList.add('no-scroll');
@@ -135,11 +168,16 @@ const closeDetail = () => {
             </div>
         </div>
 
+        <!-- Torn strip divider -->
+        <div v-if="featuredProjects.length && moreProjects.length" class="torn-strip"
+            :style="{ clipPath: tornStripClipPath }"></div>
+
         <!-- More projects -->
         <div v-if="moreProjects.length" class="more-section">
             <h2 v-if="featuredProjects.length" class="more-title">More projects</h2>
             <div class="masonry">
-                <div v-for="(column, ci) in moreColumns" :key="ci" class="masonry-col">
+                <div v-for="(column, ci) in moreColumns" :key="ci" class="masonry-col"
+                    :style="{ marginTop: columnStagger(ci) }">
                     <div v-for="entry in column" :key="entry.project.id" class="project-card-item">
                         <MainProjectCard :project="entry.project" variant="grid" :index="entry.index"
                             @open="openDetail" />
@@ -159,59 +197,51 @@ const closeDetail = () => {
         <!-- Project Detail Modal -->
         <Teleport to="body">
             <div v-if="selectedProject" class="project-detail-overlay" @click.self="closeDetail">
-                <div class="project-detail-modal paper-card paper-card-raised">
-                    <!-- Header -->
-                    <div class="sticky top-0 z-10 bg-paper/95 backdrop-blur-sm border-b border-paper-edge p-4 sm:p-6">
-                        <div class="flex items-start justify-between gap-4">
+                <div class="project-detail-wrap">
+                    <span class="project-detail-back" :style="{ background: modalBackTint }"></span>
+                    <button class="paper-tab" @click="closeDetail" aria-label="Close project details">
+                        <Icon name="ph:x-bold" size="18" />
+                    </button>
+                    <div class="project-detail-modal">
+                        <!-- Header -->
+                        <div class="project-detail-header">
                             <div v-if="getIconFromProjectType(selectedProject.type)" class="w-10 h-10 shrink-0">
                                 <NuxtImg :src="getIconFromProjectType(selectedProject.type)" class="w-full h-full object-contain" />
                             </div>
-                            <div class="min-w-0 flex-1">
-                                <h2 class="text-xl sm:text-2xl md:text-3xl font-bold break-words">{{ selectedProject.title }}</h2>
-                            </div>
-                            <button @click="closeDetail"
-                                class="shrink-0 p-2 rounded-full hover:bg-paper-dark transition-colors cursor-pointer">
-                                <Icon name="ph:x-bold" size="24" class="text-bark" />
-                            </button>
+                            <h2 class="text-xl sm:text-2xl md:text-3xl font-bold break-words min-w-0 flex-1">{{ selectedProject.title }}</h2>
                         </div>
-                    </div>
 
-                    <!-- Content -->
-                    <div class="p-4 sm:p-6 md:p-8 overflow-y-auto max-h-[calc(100vh-120px)]">
-                        <div v-if="selectedProject.images && selectedProject.images.length > 0" class="mb-6">
-                            <h3 class="text-lg font-semibold text-bark mb-3">Gallery</h3>
-                            <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                                <button v-for="(image, idx) in selectedProject.images" :key="image.id"
-                                    @click="openLightbox(idx)"
-                                    class="aspect-square rounded-lg overflow-hidden border border-paper-edge shadow-paper cursor-pointer">
-                                    <NuxtImg :src="cloudinaryThumb(image.file_url)" :alt="`${selectedProject.title} screenshot ${idx + 1}`"
-                                        class="w-full h-full object-cover" loading="lazy" />
-                                </button>
+                        <!-- Content -->
+                        <div class="project-detail-body p-4 sm:p-6 md:p-8 overflow-y-auto">
+                            <div v-if="selectedProject.images && selectedProject.images.length > 0" class="mb-6">
+                                <h3 class="text-lg font-semibold text-bark mb-3">Gallery</h3>
+                                <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                                    <button v-for="(image, idx) in selectedProject.images" :key="image.id"
+                                        @click="openLightbox(idx)"
+                                        class="aspect-square rounded-lg overflow-hidden border border-paper-edge shadow-paper cursor-pointer">
+                                        <NuxtImg :src="cloudinaryThumb(image.file_url)" :alt="`${selectedProject.title} screenshot ${idx + 1}`"
+                                            class="w-full h-full object-cover" loading="lazy" />
+                                    </button>
+                                </div>
                             </div>
-                        </div>
-                        <div v-if="selectedProject.description" class="mb-6">
-                            <p class="text-base sm:text-lg text-bark leading-relaxed">{{ selectedProject.description }}</p>
-                        </div>
-                        <div v-if="selectedProject.skills_used && selectedProject.skills_used.length > 0" class="mb-6">
-                            <h3 class="text-lg font-semibold text-bark mb-3">Tech Stacks</h3>
-                            <div class="flex flex-wrap gap-2">
-                                <span v-for="(skill, idx) in selectedProject.skills_used" :key="idx"
-                                    class="px-4 py-1.5 bg-leaf-light/30 text-leaf-dark rounded-full text-sm font-medium">
-                                    {{ skill.title }}
-                                </span>
+                            <div v-if="selectedProject.description" class="mb-6">
+                                <p class="text-base sm:text-lg text-bark leading-relaxed">{{ selectedProject.description }}</p>
                             </div>
-                        </div>
-                        <div v-if="selectedProject.detail" class="prose prose-neutral prose-sm sm:prose-base md:prose-lg max-w-none">
-                            <div v-html="selectedProject.detail"
-                                class="prose-li:my-0 prose-p:text-bark prose-p:text-base prose-li:text-sm prose-img:rounded-lg prose-img:w-full prose-h1:text-bark prose-h1:text-3xl prose-h2:text-bark prose-h2:text-2xl prose-h3:text-bark prose-h3:text-xl">
+                            <div v-if="selectedProject.skills_used && selectedProject.skills_used.length > 0" class="mb-6">
+                                <h3 class="text-lg font-semibold text-bark mb-3">Tech Stacks</h3>
+                                <div class="flex flex-wrap gap-3">
+                                    <span v-for="(skill, idx) in selectedProject.skills_used" :key="idx" class="paper-chip"
+                                        :data-shape="idx % 3"
+                                        :style="{ '--chip-tilt': `${TECH_CHIP_TILTS[idx % TECH_CHIP_TILTS.length]}deg`, '--chip-tint': TECH_CHIP_TINTS[idx % TECH_CHIP_TINTS.length] }">
+                                        {{ skill.title }}
+                                    </span>
+                                </div>
                             </div>
-                        </div>
-                    </div>
-
-                    <!-- Footer -->
-                    <div class="sticky bottom-0 bg-paper/95 backdrop-blur-sm border-t border-paper-edge p-4 sm:p-6">
-                        <div class="flex justify-end">
-                            <button @click="closeDetail" class="comic-button">Close</button>
+                            <div v-if="selectedProject.detail" class="prose prose-neutral prose-sm sm:prose-base md:prose-lg max-w-none">
+                                <div v-html="selectedProject.detail"
+                                    class="prose-li:my-0 prose-p:text-bark prose-p:text-base prose-li:text-sm prose-img:rounded-lg prose-img:w-full prose-h1:text-bark prose-h1:text-3xl prose-h2:text-bark prose-h2:text-2xl prose-h3:text-bark prose-h3:text-xl">
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -235,31 +265,6 @@ body.no-scroll {
     touch-action: none;
 }
 
-.comic-button {
-    display: inline-block;
-    padding: 8px 24px;
-    font-size: 15px;
-    text-align: center;
-    text-decoration: none;
-    color: white;
-    background: linear-gradient(135deg, #6B8F3C 0%, #4A6B28 100%);
-    border: none;
-    border-radius: 9999px;
-    box-shadow: 0 2px 8px rgba(107, 143, 60, 0.3);
-    transition: all 0.2s ease;
-    cursor: pointer;
-}
-
-.comic-button:hover {
-    box-shadow: 0 4px 12px rgba(107, 143, 60, 0.4);
-    transform: translateY(-1px);
-}
-
-.comic-button:active {
-    transform: translateY(1px);
-    box-shadow: 0 1px 4px rgba(107, 143, 60, 0.3);
-}
-
 .project-detail-overlay {
     position: fixed;
     inset: 0;
@@ -271,20 +276,76 @@ body.no-scroll {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 1rem;
+    padding: 1.25rem 1rem;
     animation: fadeIn 0.2s ease-out;
 }
 
-.project-detail-modal {
+/* the popup: a colored back sheet, a cream front sheet with an uneven
+   (torn) top edge, and a small tab for the close button - same paper
+   system as the cards, just at dialog scale. The shadow lives on this
+   unclipped wrapper, never on the clipped sheets themselves. */
+.project-detail-wrap {
+    position: relative;
     width: 100%;
     max-width: 900px;
+    animation: slideUp 0.3s ease-out;
+    filter:
+        drop-shadow(0 3px 3px var(--decor-cast))
+        drop-shadow(0 16px 24px var(--decor-cast));
+}
+
+.project-detail-back {
+    position: absolute;
+    inset: 0;
+    transform: translate(8px, 10px);
+    clip-path: var(--paper-modal-top-cut);
+}
+
+.project-detail-modal {
+    position: relative;
+    width: 100%;
     max-height: 90vh;
     height: auto;
     display: flex;
     flex-direction: column;
-    border-radius: 1rem;
+    background: rgb(var(--c-paper));
+    clip-path: var(--paper-modal-top-cut);
     overflow: hidden;
-    animation: slideUp 0.3s ease-out;
+}
+
+.project-detail-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    flex-shrink: 0;
+    padding: 1.5rem 1.5rem 1rem;
+}
+
+.project-detail-body {
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.paper-tab {
+    position: absolute;
+    top: -16px;
+    right: 24px;
+    z-index: 2;
+    width: 40px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgb(var(--c-paper));
+    color: rgb(var(--c-bark));
+    clip-path: polygon(0% 100%, 0% 18%, 20% 0%, 80% 0%, 100% 18%, 100% 100%);
+    filter: drop-shadow(0 3px 4px var(--decor-cast));
+    cursor: pointer;
+    transition: transform 0.15s ease-out;
+}
+
+.paper-tab:hover {
+    transform: translateY(-2px);
 }
 
 @keyframes fadeIn {
@@ -299,11 +360,27 @@ body.no-scroll {
 
 @media (max-width: 640px) {
     .project-detail-overlay { padding: 0; }
-    .project-detail-modal {
+    .project-detail-wrap {
         max-width: 100%;
         max-height: 100vh;
+    }
+    .project-detail-modal {
+        max-height: 100vh;
         height: 100vh;
-        border-radius: 0;
+    }
+    /* the tab would sit above the viewport on a full-screen sheet, so
+       it moves inside the sheet instead - still always visible */
+    .paper-tab {
+        top: 10px;
+        right: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .project-detail-wrap,
+    .paper-tab {
+        transition: none;
+        animation: none;
     }
 }
 
@@ -339,6 +416,13 @@ body.no-scroll {
     .featured-side .offset-down {
         margin-top: 2rem;
     }
+}
+
+/* a torn strip of paper separating Featured from More projects */
+.torn-strip {
+    height: 18px;
+    margin: 0 0 1.5rem;
+    background: rgb(var(--c-paper-edge));
 }
 
 /* ---------------------------------------------------------------------

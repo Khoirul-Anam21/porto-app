@@ -1,0 +1,16 @@
+{
+  // Cloudflare Pages project config. The project name in the Cloudflare
+  // dashboard must match "name".
+  "name": "porto-app",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2025-06-01",
+  // pg needs Node's net/tls. Nitro uses nodejs_compat (+ no_nodejs_compat_v2).
+  "compatibility_flags": ["nodejs_compat", "no_nodejs_compat_v2"],
+  "hyperdrive": [
+    {
+      "binding": "HYPERDRIVE",
+      // Replace with the id printed by: npx wrangler hyperdrive create ...
+      "id": "REPLACE_WITH_HYPERDRIVE_ID"
+    }
+  ]
+}

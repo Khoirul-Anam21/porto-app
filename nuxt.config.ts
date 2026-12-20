@@ -1,4 +1,9 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
+import { fileURLToPath } from 'node:url'
+
+// True when building for Cloudflare (Pages CI sets CF_PAGES, or NITRO_PRESET is set locally)
+const isCloudflareBuild =
+  !!process.env.CF_PAGES || (process.env.NITRO_PRESET || '').startsWith('cloudflare')
 const siteUrl = 'https://www.itsanam.my.id'
 const siteTitle = 'Mohammad Khoirul Anam | Digital Effectiveness & Web Developer'
 const siteDescription = 'I build web and payment systems that cut out the busywork.'
@@ -64,6 +69,21 @@ export default defineNuxtConfig({
     disableMutationObserver: false,
     debounceDelay: 50,
     throttleDelay: 99,
+  },
+  // Cloudflare Pages builds auto-detect the right Nitro preset. To build for
+  // Cloudflare locally, run with NITRO_PRESET=cloudflare_pages. Other hosts
+  // (Render, Vercel, nuxt dev) are unaffected by this block.
+  nitro: {
+    cloudflare: {
+      // pg needs Node's net/tls, provided by the nodejs_compat flag
+      nodeCompat: true,
+    },
+    // pg has an optional native-driver path that requires 'pg-native'. The
+    // Cloudflare bundle can't leave it external, so point it at an empty stub.
+    // Only applied for Cloudflare builds; Node builds keep pg external.
+    alias: isCloudflareBuild
+      ? { 'pg-native': fileURLToPath(new URL('./cloudflare/pg-native-stub.mjs', import.meta.url)) }
+      : {},
   },
   runtimeConfig: {
     // Private keys that are only available server-side

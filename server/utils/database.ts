@@ -1,6 +1,21 @@
-import { Pool, PoolClient } from 'pg'
+import { Pool, PoolClient, Client } from 'pg'
 
 let pool: Pool | null = null
+
+// --- Cloudflare (Hyperdrive) support -------------------------------------
+// On Cloudflare Pages/Workers there is no long-lived Node process to hold a
+// shared Pool. The HYPERDRIVE binding (see wrangler.jsonc) provides a
+// connection string instead; we open a short-lived Client per query and
+// Hyperdrive does the real connection pooling to the database.
+// server/middleware/cloudflare-env.ts hands the binding to this module.
+let hyperdriveUrl: string | null = null
+
+export function setHyperdriveConnectionString(url: string): void {
+  hyperdriveUrl = url
+}
+
+const isCloudflareWorker =
+  typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers'
 
 /**
  * Get or create the database connection pool
@@ -59,6 +74,15 @@ export async function query(
   text: string,
   params: any[] = []
 ): Promise<any[]> {
+  if (hyperdriveUrl) {
+    return queryViaHyperdrive(text, params)
+  }
+  if (isCloudflareWorker) {
+    throw new Error(
+      'HYPERDRIVE binding not found. Add a "hyperdrive" binding named HYPERDRIVE to wrangler.jsonc.'
+    )
+  }
+
   const pool = getPool()
   const client = await pool.connect()
   
@@ -81,6 +105,37 @@ export async function query(
       client.release()
     } catch (releaseErr: any) {
       console.error('❌ Error releasing connection:', releaseErr.message)
+    }
+  }
+}
+
+/**
+ * Cloudflare path: one short-lived client per query via Hyperdrive.
+ * No session-level SET statements here: Hyperdrive pools in transaction
+ * mode, so session state would leak between requests.
+ */
+async function queryViaHyperdrive(
+  text: string,
+  params: any[]
+): Promise<any[]> {
+  const client = new Client({ connectionString: hyperdriveUrl! })
+  await client.connect()
+
+  try {
+    const result = await client.query(text, params)
+    return result.rows
+  } catch (err: any) {
+    console.error('❌ Database query error:', {
+      message: err.message,
+      code: err.code,
+      query: text.substring(0, 100) + '...'
+    })
+    throw err
+  } finally {
+    try {
+      await client.end()
+    } catch (endErr: any) {
+      console.error('❌ Error closing client:', endErr.message)
     }
   }
 }

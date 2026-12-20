@@ -23,7 +23,8 @@ const NO_IMAGE_ICONS = [
   '/images/projects/bulb.webp',
   '/images/projects/phone.webp',
 ];
-const NO_IMAGE_FILLS = ['var(--fill-1)', 'var(--fill-2)', 'var(--fill-3)', 'var(--fill-4)'];
+const BACK_TINTS = ['var(--fill-3)', 'var(--fill-4)', 'var(--fill-1)', 'var(--fill-2)'];
+const COVER_TINTS = ['var(--fill-1)', 'var(--fill-2)', 'var(--fill-3)', 'var(--fill-4)'];
 const GRID_COVER_HEIGHTS = [190, 250, 210, 270];
 
 const coverUrl = computed(() => {
@@ -34,80 +35,109 @@ const coverUrl = computed(() => {
 });
 
 const noImageIcon = computed(() => NO_IMAGE_ICONS[props.index % NO_IMAGE_ICONS.length]);
-const noImageFill = computed(() => NO_IMAGE_FILLS[props.index % NO_IMAGE_FILLS.length]);
+
+const backTint = computed(() => BACK_TINTS[props.index % BACK_TINTS.length]);
+const coverTint = computed(() => COVER_TINTS[props.index % COVER_TINTS.length]);
 
 const coverStyle = computed(() => {
   if (props.variant !== 'grid') return {};
   return { height: `${GRID_COVER_HEIGHTS[props.index % GRID_COVER_HEIGHTS.length]}px` };
 });
 
-// at most 1.5deg, alternating sides so neighbouring cards don't lean the same way
+// at most 1.5deg, cycled by index so neighbouring cards don't lean the same way
 const tiltDeg = computed(() => {
   const magnitude = 0.5 + (props.index % 3) * 0.5;
   return props.index % 2 === 0 ? magnitude : -magnitude;
 });
 
-const cardStyle = computed(() => ({ '--tilt': `${tiltDeg.value}deg` }));
+const wrapperStyle = computed(() => ({ '--tilt': `${tiltDeg.value}deg`, '--back-tint': backTint.value }));
 </script>
 
 <template>
-  <button type="button" class="nb-card" :class="[`nb-card-${variant}`, { 'nb-card-featured': featured }]"
-    :style="cardStyle" @click="emit('open', project)">
-    <span v-if="featured" class="nb-badge">Featured</span>
-    <span class="nb-cover" :style="coverStyle">
-      <NuxtImg v-if="coverUrl" :src="coverUrl" :alt="project.title" class="nb-cover-img" loading="lazy" />
-      <span v-else class="nb-cover-empty" :style="{ background: noImageFill }">
-        <img :src="noImageIcon" alt="" class="nb-cover-icon decor-img" width="56" height="56" loading="lazy" />
+  <button type="button" class="paper-stack" :class="[`paper-stack-${variant}`]" :style="wrapperStyle"
+    @click="emit('open', project)">
+    <span class="paper-stack-back"></span>
+    <!-- not clipped, so the tape can hang above the sheet's own edge -->
+    <span v-if="featured" class="paper-tape">Featured</span>
+    <span class="paper-stack-front">
+      <span class="paper-stack-cover" :style="coverStyle">
+        <NuxtImg v-if="coverUrl" :src="coverUrl" :alt="project.title" class="paper-stack-cover-img" loading="lazy" />
+        <span v-else class="paper-stack-cover-empty" :style="{ background: coverTint }">
+          <img :src="noImageIcon" alt="" class="paper-stack-cover-icon decor-img" width="56" height="56" loading="lazy" />
+        </span>
       </span>
-    </span>
-    <span class="nb-body">
-      <span class="nb-title">{{ project.title }}</span>
-      <span v-if="project.summary" class="nb-summary">{{ project.summary }}</span>
+      <span class="paper-stack-body">
+        <span class="paper-stack-title">{{ project.title }}</span>
+        <span v-if="project.summary" class="paper-stack-summary">{{ project.summary }}</span>
+      </span>
     </span>
   </button>
 </template>
 
 <style scoped>
-.nb-card {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  text-align: left;
-  background: rgb(var(--c-paper));
-  border: 2px solid rgb(var(--nb-ink));
-  border-radius: 3px;
-  box-shadow: 5px 5px 0 rgb(var(--nb-shadow));
-  cursor: pointer;
-  transform: rotate(var(--tilt, 0deg));
-  transition: transform 0.18s ease-out, box-shadow 0.18s ease-out;
-}
-
-.nb-card:hover,
-.nb-card:focus-visible {
-  transform: rotate(var(--tilt, 0deg)) translateY(-4px);
-  box-shadow: 7px 7px 0 rgb(var(--nb-shadow));
-}
-
-.nb-card:focus-visible {
-  outline: 2px solid rgb(var(--c-leaf));
-  outline-offset: 3px;
-}
-
-.nb-card:active {
-  transform: rotate(var(--tilt, 0deg)) translateY(-1px);
-  box-shadow: 3px 3px 0 rgb(var(--nb-shadow));
-}
-
-.nb-cover {
+.paper-stack {
   position: relative;
   display: block;
   width: 100%;
-  overflow: hidden;
-  border-bottom: 2px solid rgb(var(--nb-ink));
-  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  transform: rotate(var(--tilt, 0deg));
+  filter:
+    drop-shadow(0 2px 2px var(--decor-cast))
+    drop-shadow(0 8px 12px var(--decor-cast));
+  transition: transform 0.18s ease-out, filter 0.18s ease-out;
 }
 
-.nb-cover-img {
+.paper-stack:hover,
+.paper-stack:focus-visible {
+  transform: rotate(var(--tilt, 0deg)) translateY(-5px);
+  filter:
+    drop-shadow(0 3px 3px var(--decor-cast))
+    drop-shadow(0 14px 20px var(--decor-cast));
+}
+
+.paper-stack:focus-visible {
+  outline: 2px solid rgb(var(--c-leaf));
+  outline-offset: 5px;
+}
+
+.paper-stack:active {
+  transform: rotate(var(--tilt, 0deg)) translateY(-2px);
+}
+
+/* the back sheet: same rectangle as the front, peeking out behind it */
+.paper-stack-back {
+  position: absolute;
+  inset: 0;
+  transform: translate(7px, 7px);
+  background: var(--back-tint);
+  border-radius: 6px;
+}
+
+.paper-stack-front {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: rgb(var(--c-paper));
+  border-radius: 6px;
+}
+
+/* the cover: its own piece of paper, glued onto the front sheet */
+.paper-stack-cover {
+  position: relative;
+  display: block;
+  width: calc(100% - 28px);
+  margin: 16px 14px 0;
+  overflow: hidden;
+  flex-shrink: 0;
+  border-radius: 4px;
+}
+
+.paper-stack-cover-img {
   display: block;
   width: 100%;
   height: 100%;
@@ -115,7 +145,7 @@ const cardStyle = computed(() => ({ '--tilt': `${tiltDeg.value}deg` }));
   object-position: top;
 }
 
-.nb-cover-empty {
+.paper-stack-cover-empty {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -123,27 +153,27 @@ const cardStyle = computed(() => ({ '--tilt': `${tiltDeg.value}deg` }));
   height: 100%;
 }
 
-.nb-cover-icon {
+.paper-stack-cover-icon {
   width: 56px;
   height: 56px;
   object-fit: contain;
 }
 
-.nb-body {
+.paper-stack-body {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
-  padding: 0.9rem 1rem 1.1rem;
+  padding: 0.85rem 1.1rem 1.2rem;
 }
 
-.nb-title {
+.paper-stack-title {
   font-weight: 700;
   font-size: 1.05rem;
   color: rgb(var(--c-bark));
   line-height: 1.3;
 }
 
-.nb-summary {
+.paper-stack-summary {
   font-size: 0.875rem;
   color: rgb(var(--c-bark-light));
   line-height: 1.4;
@@ -153,57 +183,57 @@ const cardStyle = computed(() => ({ '--tilt': `${tiltDeg.value}deg` }));
   overflow: hidden;
 }
 
-.nb-badge {
+/* a small strip of tape, torn at both ends, laid across the top edge */
+.paper-tape {
   position: absolute;
-  top: -12px;
-  left: -10px;
+  top: -10px;
+  left: 18px;
   z-index: 1;
-  padding: 3px 12px;
+  padding: 4px 16px;
   font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.02em;
-  color: white;
-  background: rgb(var(--c-leaf-dark));
-  border: 2px solid rgb(var(--nb-ink));
-  border-radius: 3px;
-  box-shadow: 3px 3px 0 rgb(var(--nb-shadow));
-  transform: rotate(-4deg);
+  letter-spacing: 0.03em;
+  color: rgb(var(--c-bark));
+  background: var(--fill-2);
+  clip-path: var(--paper-tape-cut);
+  transform: rotate(-3deg);
+  filter: drop-shadow(0 2px 2px var(--decor-cast));
 }
 
 /* cover sizing per variant */
-.nb-card-large .nb-cover {
+.paper-stack-large .paper-stack-cover {
   height: 230px;
 }
 
-.nb-card-side .nb-cover {
+.paper-stack-side .paper-stack-cover {
   height: 170px;
 }
 
 @media (min-width: 1024px) {
-  .nb-card-large .nb-cover {
+  .paper-stack-large .paper-stack-cover {
     height: 420px;
   }
 
-  .nb-card-side .nb-cover {
+  .paper-stack-side .paper-stack-cover {
     height: 195px;
   }
 }
 
 @media (max-width: 639px) {
-  .nb-card {
+  .paper-stack {
     --tilt: 0deg;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nb-card {
+  .paper-stack {
     transition: none;
   }
 
-  .nb-card:hover,
-  .nb-card:focus-visible,
-  .nb-card:active {
+  .paper-stack:hover,
+  .paper-stack:focus-visible,
+  .paper-stack:active {
     transform: rotate(var(--tilt, 0deg));
   }
 }

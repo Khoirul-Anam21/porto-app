@@ -1,7 +1,5 @@
 <script setup lang="ts">
 
-
-
 const props = defineProps<{
     data: {
         key: number
@@ -15,23 +13,24 @@ onMounted(() => {
     emit('updateCurrentOption', props.data[0].key);
 })
 
+// cut shape + tilt + tint cycle by index, not randomised, so the same
+// chip always looks the same
+const TILTS = [-1.2, 1.4, -0.8, 1.1];
+const TINTS = ['var(--fill-1)', 'var(--fill-2)', 'var(--fill-3)', 'var(--fill-4)'];
+
 </script>
 
 <template>
     <div class="wrapper scroll-container relative whitespace-nowrap no-scrollbar">
-        <div v-for="(item, index) in props.data"  data-aos="fade-left" data-aos-duration="500" :data-aos-delay="index * 100" :key="index" class="option ">
+        <div v-for="(item, index) in props.data" data-aos="fade-left" data-aos-duration="500"
+            :data-aos-delay="index * 100" :key="index" class="option">
             <input :key="index" class="input" type="radio" name="btn" :value="item"
                 @change="() => emit('updateCurrentOption', item.key)" :checked="index === 0">
-            <div class="btn">
-                <span class="span px-4">{{ item.name }}</span>
+            <div class="btn paper-chip" :data-shape="index % 3"
+                :style="{ '--chip-tilt': `${TILTS[index % TILTS.length]}deg`, '--chip-tint': TINTS[index % TINTS.length] }">
+                <span class="span">{{ item.name }}</span>
             </div>
         </div>
-        <!-- <div>
-            <input class="input" type="radio" name="btn"  @change="() => emit('updateCurrentOption', 0)" >
-            <div class="btn" >
-                <span class="span px-4">{{ item.title }}</span>
-            </div>
-        </div> -->
     </div>
 
 </template>
@@ -64,69 +63,64 @@ onMounted(() => {
     /* Firefox */
 }
 
+/* a loose row of small paper pieces, not a single pill track */
 .wrapper {
-    --font-color-dark: rgb(var(--c-bark));
-    --font-color-light: #FFF;
-    --bg-color: rgb(var(--c-paper));
-    /* deep enough for white text to clear 4.5:1 in both themes */
-    --main-color: #44632A;
     position: relative;
     width: 100%;
-    height: 36px;
-    background-color: var(--bg-color);
-    border: 1px solid rgb(var(--c-paper-edge));
-    border-radius: 34px;
     display: flex;
     flex-direction: row;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.4rem 0.1rem;
 }
 
 .option {
     width: max-content;
-    height: 28px;
     position: relative;
-    top: 2px;
-    left: 2px;
     flex-shrink: 0;
 }
 
 .input {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
-    position: absolute;
-    left: 0;
-    top: 0;
     appearance: none;
     cursor: pointer;
-}
-
-.btn {
-    width: 100%;
-    height: 100%;
-    background-color: var(--bg-color);
-    border-radius: 50px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
+    z-index: 1;
 }
 
 .span {
-    color: var(--font-color-dark);
     font-size: 11px;
     white-space: nowrap;
 }
 
 @media (min-width: 640px) {
     .span {
-        font-size: 14px;
+        font-size: 13px;
     }
 }
 
 .input:checked+.btn {
-    background-color: var(--main-color);
+    background: rgb(var(--c-leaf-dark));
+    transform: rotate(0deg) scale(1.04);
 }
 
 .input:checked+.btn .span {
-    color: var(--font-color-light);
+    /* --c-paper is light in light mode / dark in dark mode - the opposite
+       of --c-leaf-dark's own swing - so this always reads against it */
+    color: rgb(var(--c-paper));
+}
+
+@media (max-width: 639px) {
+    .btn {
+        --chip-tilt: 0deg;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn {
+        transition: none;
+    }
 }
 </style>
