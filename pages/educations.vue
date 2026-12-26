@@ -6,7 +6,14 @@ const { status, data, execute } = useLazyFetch("/api/educations", { server: fals
 
 const educations: Ref<Education[] | null> = computed(() => data.value ? [ ...data.value ] : null);
 
-const { initEducationsAnimations, initEducationsContentAnimations } = usePageAnimations()
+const pageRoot = ref<HTMLElement | null>(null)
+
+usePageMotion(pageRoot, {
+    // the desktop title is `rotate-180`, so it fades rather than being moved
+    intro: [{ sel: '.educations-title', fade: true }, '.educations-subtitle'],
+    reveal: ['.education-timeline-item'],
+    ready: computed(() => status.value === 'success'),
+})
 
 // only the active theme's art is requested
 const { isDark } = useTheme()
@@ -21,19 +28,12 @@ const groundObjects = computed(() => [
 
 onMounted(() => {
     execute();
-    initEducationsAnimations()
 });
-
-watch(status, (newStatus) => {
-    if (newStatus === 'success') {
-        initEducationsContentAnimations()
-    }
-})
 
 </script>
 
 <template>
-    <div class="page-content">
+    <div ref="pageRoot" class="page-content">
         <section class="px-2 md:px-14 lg:px-24 py-4 sm:py-8 md:py-11 lg:py-16 flex md:gap-4">
             <div>
                 <h1 :style="{ writingMode: 'vertical-rl' }" class="rotate-180 text-6xl hidden md:block educations-title">My Educations</h1>

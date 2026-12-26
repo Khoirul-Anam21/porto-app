@@ -22,8 +22,8 @@ const TINTS = ['var(--fill-1)', 'var(--fill-2)', 'var(--fill-3)', 'var(--fill-4)
 
 <template>
     <div class="wrapper scroll-container relative whitespace-nowrap no-scrollbar">
-        <div v-for="(item, index) in props.data" data-aos="fade-left" data-aos-duration="500"
-            :data-aos-delay="index * 100" :key="index" class="option">
+        <!-- the filter row arrives with the page intro, not chip by chip -->
+        <div v-for="(item, index) in props.data" :key="index" class="option">
             <input :key="index" class="input" type="radio" name="btn" :value="item"
                 @change="() => emit('updateCurrentOption', item.key)" :checked="index === 0">
             <div class="btn paper-chip" :data-shape="index % 3"

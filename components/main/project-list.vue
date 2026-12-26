@@ -136,13 +136,18 @@ const TECH_CHIP_TINTS = ['var(--fill-1)', 'var(--fill-2)', 'var(--fill-3)', 'var
 
 const openDetail = (project: Project) => {
     selectedProject.value = project;
-    document.body.classList.add('no-scroll');
 };
 
 const closeDetail = () => {
     selectedProject.value = null;
-    document.body.classList.remove('no-scroll');
 };
+
+// Escape, focus trap, focus restore and the page lock behind the popup
+const detailPanel = ref<HTMLElement | null>(null);
+const detailOpen = computed(() => selectedProject.value !== null);
+// while the lightbox is up it owns the keyboard, so the popup stops trapping
+const detailIsModal = computed(() => !lightboxVisible.value);
+useDialog(detailPanel, detailOpen, closeDetail, detailIsModal);
 
 </script>
 
@@ -197,7 +202,8 @@ const closeDetail = () => {
         <!-- Project Detail Modal -->
         <Teleport to="body">
             <div v-if="selectedProject" class="project-detail-overlay" @click.self="closeDetail">
-                <div class="project-detail-wrap">
+                <div ref="detailPanel" class="project-detail-wrap" role="dialog" aria-modal="true"
+                    aria-labelledby="project-detail-title">
                     <span class="project-detail-back" :style="{ background: modalBackTint }"></span>
                     <button class="paper-tab" @click="closeDetail" aria-label="Close project details">
                         <Icon name="ph:x-bold" size="18" />
@@ -206,9 +212,11 @@ const closeDetail = () => {
                         <!-- Header -->
                         <div class="project-detail-header">
                             <div v-if="getIconFromProjectType(selectedProject.type)" class="w-10 h-10 shrink-0">
-                                <NuxtImg :src="getIconFromProjectType(selectedProject.type)" class="w-full h-full object-contain" />
+                                <NuxtImg :src="getIconFromProjectType(selectedProject.type)" alt=""
+                                    class="w-full h-full object-contain" />
                             </div>
-                            <h2 class="text-xl sm:text-2xl md:text-3xl font-bold break-words min-w-0 flex-1">{{ selectedProject.title }}</h2>
+                            <h2 id="project-detail-title"
+                                class="text-xl sm:text-2xl md:text-3xl font-bold break-words min-w-0 flex-1">{{ selectedProject.title }}</h2>
                         </div>
 
                         <!-- Content -->
@@ -260,10 +268,8 @@ const closeDetail = () => {
 
 
 <style scoped>
-body.no-scroll {
-    overflow: hidden;
-    touch-action: none;
-}
+/* the page behind is locked from useDialog: a `body` rule cannot live in a
+   scoped block, where it would compile to `body.no-scroll[data-v-...]` */
 
 .project-detail-overlay {
     position: fixed;

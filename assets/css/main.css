@@ -137,6 +137,19 @@
         @apply bg-page text-bark;
         transition: background-color 0.3s ease, color 0.3s ease;
     }
+
+    /* One focus ring for the whole site. The UA default resolved to a white
+       outline on the green nav tab and on .paper-btn - invisible against the
+       cream page - and to a 1px orange one on the social links. Leaf reads
+       against paper and against the forest green it sits on. */
+    :focus-visible {
+        outline: 2px solid rgb(var(--c-leaf-dark));
+        outline-offset: 3px;
+    }
+
+    .dark :focus-visible {
+        outline-color: rgb(var(--c-leaf));
+    }
 }
 
 @layer components {
@@ -274,6 +287,14 @@
 
 @media (prefers-reduced-motion: reduce) {
     .float-soft {
+        animation: none;
+    }
+
+    /* the skills marquee loops forever; skillsets.vue also starts it stopped,
+       but this holds before hydration and wherever that state is bypassed */
+    .animate-loop-scroll-up,
+    .animate-loop-scroll-down,
+    .animate-horizontalBounce {
         animation: none;
     }
 }

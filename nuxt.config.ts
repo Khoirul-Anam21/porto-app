@@ -52,23 +52,12 @@ export default defineNuxtConfig({
     'nuxt-icon',
     '@pinia/nuxt',
     "@nuxt/image",
-    "nuxt-aos",
     'nuxt-easy-lightbox',
     'nuxt-vitalizer',
   ],
   vitalizer: {
     disableStylesheets: 'entry',
     disablePrefetchLinks: true
-  },
-  aos: {
-    disable: false,
-    startEvent: 'DOMContentLoaded',
-    initClassName: 'aos-init',
-    animatedClassName: 'aos-animate',
-    useClassNames: false,
-    disableMutationObserver: false,
-    debounceDelay: 50,
-    throttleDelay: 99,
   },
   // Cloudflare Pages builds auto-detect the right Nitro preset. To build for
   // Cloudflare locally, run with NITRO_PRESET=cloudflare_pages. Other hosts

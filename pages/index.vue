@@ -8,7 +8,20 @@ const content: Ref<MainContent | null> = computed(() => data.value ? { ...data.v
 
 const config = useRuntimeConfig()
 
-const { initHomeAnimations, initHomeContentAnimations, initHomeDecorAnimations } = usePageAnimations()
+const pageRoot = ref<HTMLElement | null>(null)
+
+usePageMotion(pageRoot, {
+    intro: ['.hero-title', '.hero-description', '.hero-cta'],
+    reveal: [
+        '.specialty-card',
+        '.language-item',
+        // these sit on the card's own edges, so they fade where a move
+        // would open a seam
+        { sel: '.decor-item', fade: true },
+        { sel: '.garden-item', fade: true },
+    ],
+    ready: computed(() => status.value === 'success'),
+})
 
 // only the active theme's sky art is requested
 const { isDark } = useTheme()
@@ -32,21 +45,10 @@ const goToDetails = () => {
     el.focus({ preventScroll: true })
 }
 
-onMounted(() => {
-    initHomeAnimations()
-    initHomeDecorAnimations()
-})
-
-watch(status, (newStatus) => {
-    if (newStatus === 'success') {
-        initHomeContentAnimations()
-    }
-})
-
 </script>
 
 <template>
-  <section class="scroll-smooth page-content relative isolate">
+  <section ref="pageRoot" class="scroll-smooth page-content relative isolate">
     <div class="hero">
       <div class="hero-copy">
         <h1 class="hero-title">Hi, I'm Anam</h1>
@@ -81,7 +83,8 @@ watch(status, (newStatus) => {
             <template v-slot="{ textStyle }">
               <div class="w-full flex flex-col justify-start p-4 sm:p-6 gap-2">
                 <div class="w-12 sm:w-[30%]">
-                  <NuxtImg :src="`${item.icon_img}`"></NuxtImg>
+                  <!-- the heading beside it already names the specialty -->
+                  <NuxtImg :src="`${item.icon_img}`" alt=""></NuxtImg>
                 </div>
                 <div :class="textStyle" class="space-y-1">
                   <h3 class="text-lg sm:text-xl font-bold">{{ item.title }}</h3>

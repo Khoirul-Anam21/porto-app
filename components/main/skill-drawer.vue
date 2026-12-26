@@ -26,6 +26,12 @@ const close = () => {
     emit('toggle', false)
 }
 
+// on mobile the drawer covers the page behind a backdrop, so there it is a
+// modal: Escape, focus trap, focus restore, page lock. On desktop it sits
+// beside the content and stays a plain disclosure.
+const panel = ref<HTMLElement | null>(null)
+useDialog(panel, isOpen, close, isMobile)
+
 watch(isOpen, () => {
     nextTick(() => {
         setTimeout(() => ScrollTrigger.refresh(), 450)
@@ -46,11 +52,13 @@ onMounted(() => {
 <template>
     <!-- Mobile backdrop -->
     <Transition name="backdrop">
-        <div v-if="isOpen && isMobile" class="fixed inset-0 bg-black/30 z-30 md:hidden" @click="close" />
+        <div v-if="isOpen && isMobile" class="fixed inset-0 bg-black/30 z-30 md:hidden" aria-hidden="true"
+            @click="close" />
     </Transition>
 
     <!-- Toggle button -->
-    <button @click="toggle" class="absolute top-[15%] -translate-y-1/2 z-40
+    <button @click="toggle" aria-controls="skill-drawer" :aria-expanded="isOpen"
+        class="absolute top-[15%] -translate-y-1/2 z-40
                flex items-center justify-center
                w-7 h-fit rounded-l-lg py-4 px-2
                bg-paper border border-paper-edge border-r-0
@@ -69,8 +77,11 @@ onMounted(() => {
         </section>
     </button>
 
-    <!-- Drawer panel -->
-    <aside class="absolute top-0 right-0 h-full z-40
+    <!-- Drawer panel. `inert` keeps the closed drawer (still in the DOM, just
+         slid off-screen) out of the tab order and off screen readers. -->
+    <aside id="skill-drawer" ref="panel" :inert="!isOpen" :role="isMobile ? 'dialog' : undefined"
+        :aria-modal="isMobile ? 'true' : undefined" aria-labelledby="skill-drawer-title"
+        class="absolute top-0 right-0 h-full z-40
                md:w-[140px]
                bg-paper border-l border-paper-edge
                shadow-paper-lg
@@ -80,7 +91,7 @@ onMounted(() => {
         <div class="flex flex-col h-full overflow-hidden">
             <!-- Header -->
             <div class="flex items-center px-2 pt-8 pb-3 shrink-0">
-                <h2 class="text-sm text-bark font-semibold whitespace-nowrap">
+                <h2 id="skill-drawer-title" class="text-sm text-bark font-semibold whitespace-nowrap">
                     My Skills
                 </h2>
                 <div class="flex items-center">

@@ -7,23 +7,22 @@ const { status, data, execute } = useLazyFetch("/api/projects", { server: false 
 const contents: Ref<Project[] | null> = computed(() => data.value ? [...data.value.projects] : null);
 const types: Ref<ProjectType[] | null> = computed(() => data.value ? [...data.value.types] : null);
 
-const { initProjectsAnimations, initProjectsContentAnimations } = usePageAnimations()
+const pageRoot = ref<HTMLElement | null>(null)
+
+usePageMotion(pageRoot, {
+    intro: ['.projects-title', '.projects-subtitle', '.projects-filters'],
+    reveal: ['.project-card-item'],
+    ready: computed(() => status.value === 'success'),
+})
 
 onMounted(() => {
     execute();
-    initProjectsAnimations()
 });
-
-watch(status, (newStatus) => {
-    if (newStatus === 'success') {
-        initProjectsContentAnimations()
-    }
-})
 
 </script>
 
 <template>
-  <div class="page-content">
+  <div ref="pageRoot" class="page-content">
     <section class="px-2 sm:px-10 md:px-12 lg:px-20 pt-1 sm:pt-3 md:pt-5">
       <div class="title-row">
         <div class="title-col">

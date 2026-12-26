@@ -17,11 +17,33 @@ const expanded = ref(false)
 const detailRef = ref<HTMLElement | null>(null)
 const isOverflowing = ref(false)
 
+/** must match the `max-h-48` clamp on the detail below (12rem) */
+const CLAMP_PX = 192
+
+let observer: ResizeObserver | null = null
+
+const measure = () => {
+    const el = detailRef.value
+    if (el) isOverflowing.value = el.scrollHeight > CLAMP_PX
+}
+
 onMounted(() => {
-    if (detailRef.value && detailRef.value.scrollHeight > 160) {
-        isOverflowing.value = true
-    }
+    const el = detailRef.value
+    if (!el) return
+
+    measure()
+
+    // the detail is v-html, so its images land after this tick and reflow it
+    el.querySelectorAll('img').forEach((img) => {
+        if (!img.complete) img.addEventListener('load', measure, { once: true })
+    })
+
+    // and a narrower card re-wraps the text into a different height
+    observer = new ResizeObserver(measure)
+    observer.observe(el)
 })
+
+onBeforeUnmount(() => observer?.disconnect())
 
 </script>
 
@@ -31,7 +53,7 @@ onMounted(() => {
 
             <section class="flex gap-2.5 sm:gap-3 md:gap-5">
                 <div class="flex justify-center items-start md:items-center shrink-0">
-                    <NuxtImg :src="`${config.public.experience_icon}`"
+                    <NuxtImg :src="`${config.public.experience_icon}`" alt=""
                         class="w-9 h-9 sm:w-12 sm:h-12 md:w-14 md:h-14" />
                 </div>
                 <div class="flex-grow min-w-0">

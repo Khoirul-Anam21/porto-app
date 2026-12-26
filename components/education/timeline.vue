@@ -20,7 +20,7 @@ const key = getCurrentInstance()?.vnode.key
                 <!-- a fixed width matching the icon, not a % of the card, so
                      a narrow phone doesn't lose extra gutter to it -->
                 <div class="flex justify-center items-start md:items-center shrink-0">
-                    <NuxtImg :src="`${config.public.education_icon}`"
+                    <NuxtImg :src="`${config.public.education_icon}`" alt=""
                         class="w-7 sm:w-10" />
                 </div>
                 <div class="flex-grow min-w-0">

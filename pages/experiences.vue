@@ -14,7 +14,13 @@ const drawerOpen = ref(true)
 // only the active theme's art is requested
 const { isDark } = useTheme()
 const skyArt = computed(() => (isDark.value ? '/images/theme/stars.webp' : '/images/theme/birds.webp'))
-const { initExperiencesAnimations, initExperiencesContentAnimations } = usePageAnimations()
+const pageRoot = ref<HTMLElement | null>(null)
+
+usePageMotion(pageRoot, {
+    intro: ['.experiences-title', '.experiences-subtitle'],
+    reveal: ['.timeline-item'],
+    ready: computed(() => exStatus.value === 'success'),
+})
 
 const getExperienceTypeById = (id: number) => {
     return experience_types.value?.find(type => type.id === id);
@@ -23,18 +29,11 @@ const getExperienceTypeById = (id: number) => {
 onMounted(() => {
     exExecute();
     skExecute();
-    initExperiencesAnimations()
 });
-
-watch([exStatus, skStatus], ([exStat, skStat]) => {
-    if (exStat === 'success' || skStat === 'success') {
-        initExperiencesContentAnimations()
-    }
-})
 
 </script>
 <template>
-    <section class="relative flex flex-col page-content">
+    <section ref="pageRoot" class="relative flex flex-col page-content">
         <div class="py-2 md:py-11 lg:py-16 min-w-0 transition-all duration-[400ms] ease-[cubic-bezier(0.4,0,0.2,1)]"
              :class="{ 'md:pr-[140px]': drawerOpen }">
             <div class="flex flex-col md:flex-row md:items-center h-max pb-4 px-2 md:pb-10">
@@ -54,7 +53,8 @@ watch([exStatus, skStatus], ([exStat, skStat]) => {
             <MainWavyLoader v-if="exStatus !== 'success'" />
             <div v-if="exStatus === 'success'" class="px-2 md:px-14 lg:px-22">
                 <ExperienceTimeline v-for="(item, index) in experiences?.sort((a, b) => b.sequence - a.sequence)"
-                    :key="index" :experience="item" :experience_type="getExperienceTypeById(item.job_type)" />
+                    :key="index" :experience="item" :experience_type="getExperienceTypeById(item.job_type)"
+                    class="timeline-item" />
             </div>
         </div>
 

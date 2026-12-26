@@ -85,11 +85,27 @@ export async function query(
 
   const pool = getPool()
   const client = await pool.connect()
-  
+
+  /* pg-pool removes its own 'error' listener from a client for as long as that
+     client is checked out (see _acquireClient), and puts it back on release.
+     So in this window a socket reset - an Aiven idle disconnect, a network
+     blip - reaches an EventEmitter with no 'error' listener and takes the
+     whole process down. The pool's own `pool.on('error')` does not cover it:
+     that one only ever sees clients sitting idle in the pool.
+
+     Awaiting the query is not enough either. A reset mid-query rejects the
+     query promise AND makes the client emit its own 'Connection terminated
+     unexpectedly' - two separate things, and the catch below only sees the
+     first. Both reset windows were verified to kill the dev server. */
+  const onClientError = (err: any) => {
+    console.error('❌ Connection lost while query was in flight:', err.message)
+  }
+  client.on('error', onClientError)
+
   try {
     // Set query timeout
     await client.query('SET statement_timeout = 30000')
-    
+
     const result = await client.query(text, params)
     return result.rows
   } catch (err: any) {
@@ -100,6 +116,9 @@ export async function query(
     })
     throw err
   } finally {
+    // hand the client back to pg-pool's own idle listener, never leaving it
+    // with no listener at all
+    client.removeListener('error', onClientError)
     // Always release connection back to pool
     try {
       client.release()
@@ -119,6 +138,12 @@ async function queryViaHyperdrive(
   params: any[]
 ): Promise<any[]> {
   const client = new Client({ connectionString: hyperdriveUrl! })
+  // a standalone Client has no 'error' listener of its own either, so the
+  // same mid-query reset would go unhandled here
+  const onClientError = (err: any) => {
+    console.error('❌ Connection lost while query was in flight:', err.message)
+  }
+  client.on('error', onClientError)
   await client.connect()
 
   try {

@@ -93,8 +93,9 @@ watch(() => route.path, () => nextTick(scrollActiveIntoView))
   transform: translateY(-1px);
 }
 
+/* the site-wide ring from main.css; only the offset differs, so the ring
+   clears this button's own round edge */
 .theme-toggle:focus-visible {
-  outline: 2px solid rgb(var(--c-bark-light));
   outline-offset: 2px;
 }
 

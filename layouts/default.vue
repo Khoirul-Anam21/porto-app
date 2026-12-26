@@ -15,15 +15,19 @@ const stateStore = useStateStore();
    The collapsed bar has a fixed height, so the page's bottom margin never
    changes and nothing jumps when the sheet opens. */
 const sheetOpen = ref(false)
-const sheetBarRef = ref<HTMLElement | null>(null)
-const sheetCloseRef = ref<HTMLElement | null>(null)
+const sheetPanelRef = ref<HTMLElement | null>(null)
+
+/* the nav is sticky, so the browser's own #content jump can leave the top of
+   the content under it; move focus ourselves and let scroll-margin do the rest */
+const contentEl = ref<HTMLElement | null>(null)
+const focusContent = () => contentEl.value?.focus()
 
 const openSheet = () => { sheetOpen.value = true }
 const closeSheet = () => { sheetOpen.value = false }
 
-const onKeydown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && sheetOpen.value) closeSheet()
-}
+// Escape, focus trap, focus restore and the page lock, shared with the
+// project popup and the skills drawer
+useDialog(sheetPanelRef, sheetOpen, closeSheet)
 
 // swipe down on the handle closes the sheet
 let dragFrom: number | null = null
@@ -38,18 +42,6 @@ const onHandleMove = (e: PointerEvent) => {
     }
 }
 const onHandleUp = () => { dragFrom = null }
-
-const setBodyLock = (locked: boolean) => {
-    if (!import.meta.client) return
-    document.body.style.overflow = locked ? 'hidden' : ''
-}
-
-watch(sheetOpen, async (open) => {
-    setBodyLock(open)
-    await nextTick()
-    if (open) sheetCloseRef.value?.focus()
-    else sheetBarRef.value?.focus()
-})
 
 // close on navigation and as soon as the desktop layout takes over
 watch(() => route.fullPath, closeSheet)
@@ -67,27 +59,23 @@ watch(stateStore.$state, (newV) => {
         stateStore.$state.socmedIndex++
     }, 1000);
 });
-
-onMounted(() => window.addEventListener('keydown', onKeydown))
-
-onBeforeUnmount(() => {
-    window.removeEventListener('keydown', onKeydown)
-    setBodyLock(false)
-})
 </script>
 
 <template>
     <div class="layout-root">
+        <a href="#content" class="skip-link" @click="focusContent">Skip to content</a>
+
         <!-- Layout -->
         <div class="relative paper-bg w-full h-max flex flex-col md:flex-row-reverse px-5 sm:px-24 md:px-8 lg:px-4 xl:px-24 py-6 sm:py-14 overflow-x-clip">
             <div class="content-col w-full min-w-0 flex flex-col justify-start gap-0">
                 <section class="sticky top-0 z-50">
                     <MainNavList />
                 </section>
-                <section class="relative flex-grow paper-card paper-card-raised paper-edge p-4 sm:p-6"
+                <main id="content" ref="contentEl" tabindex="-1"
+                    class="relative flex-grow paper-card paper-card-raised paper-edge p-4 sm:p-6"
                     :class="isHome ? 'overflow-visible' : 'overflow-hidden'">
                     <slot></slot>
-                </section>
+                </main>
                 <footer
                     class="paper-card mt-5 p-4 flex items-center justify-center w-full transition-all duration-200">
                     <p class="text-xs md:text-sm italic text-bark-light">"Today is a Gift, That's Why It's Called the
@@ -107,7 +95,7 @@ onBeforeUnmount(() => {
         <!-- Profile, mobile bottom sheet. Kept outside the layout so nothing
              transformed breaks position: fixed. -->
         <template v-if="!isDesktop">
-            <button v-show="!sheetOpen" ref="sheetBarRef" type="button" class="sheet-bar" :aria-expanded="sheetOpen"
+            <button v-show="!sheetOpen" type="button" class="sheet-bar" :aria-expanded="sheetOpen"
                 aria-label="Open profile details" @click="openSheet">
                 <span class="sheet-handle"></span>
                 <span class="sheet-bar-row">
@@ -124,12 +112,12 @@ onBeforeUnmount(() => {
             </Transition>
 
             <Transition name="sheet">
-                <div v-if="sheetOpen" class="sheet-panel" role="dialog" aria-modal="true"
+                <div v-if="sheetOpen" ref="sheetPanelRef" class="sheet-panel" role="dialog" aria-modal="true"
                     aria-label="Profile details">
                     <div class="sheet-head" @pointerdown="onHandleDown" @pointermove="onHandleMove"
                         @pointerup="onHandleUp" @pointercancel="onHandleUp">
                         <span class="sheet-handle"></span>
-                        <button ref="sheetCloseRef" type="button" class="sheet-close" aria-label="Close profile details"
+                        <button type="button" class="sheet-close" aria-label="Close profile details"
                             @click="closeSheet">
                             <Icon name="mage:chevron-down" size="1.25em" />
                         </button>
@@ -147,6 +135,34 @@ onBeforeUnmount(() => {
 .layout-root {
     /* the collapsed bar's height; the page reserves exactly this much */
     --sheet-bar-h: 76px;
+}
+
+/* a small piece of paper that only appears for the keyboard */
+.skip-link {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+    z-index: 100;
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: rgb(var(--c-bark));
+    background: rgb(var(--c-paper));
+    border: 1px solid rgb(var(--c-paper-edge));
+    border-radius: 0.5rem;
+    box-shadow: var(--sh-paper-md);
+    transform: translateY(-150%);
+    transition: transform 0.18s ease-out;
+}
+
+.skip-link:focus-visible {
+    transform: translateY(0);
+}
+
+#content:focus {
+    /* focused only to land the skip link; the ring would read as a selection */
+    outline: none;
+    scroll-margin-top: 4rem;
 }
 
 .content-col {
