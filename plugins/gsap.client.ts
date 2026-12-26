@@ -1,9 +1,10 @@
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { Flip } from 'gsap/Flip'
 
 export default defineNuxtPlugin(() => {
     if (import.meta.client) {
-        gsap.registerPlugin(ScrollTrigger)
+        gsap.registerPlugin(ScrollTrigger, Flip)
 
         gsap.config({
             nullTargetWarn: false,
@@ -18,6 +19,7 @@ export default defineNuxtPlugin(() => {
         provide: {
             gsap,
             ScrollTrigger,
+            Flip,
         },
     }
 })

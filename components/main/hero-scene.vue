@@ -1,8 +1,115 @@
 <script setup lang="ts">
+import { gsap } from 'gsap'
+
 const { isDark } = useTheme()
 
 const clip = ref<HTMLElement | null>(null)
 const stage = ref<HTMLElement | null>(null)
+
+/* The day/night swap is the page's one deliberate flourish, so it is a single
+   timeline rather than a pile of CSS transitions: the old sky wheels out and
+   the new one wheels in the same direction, birds scatter and fireflies
+   arrive on a stagger, and the night gradient interpolates with them.
+
+   Who owns what, so nothing animates the same property twice:
+     - CSS keyframes on `.hero-piece-img`  -> the ambient loops
+     - CSS `translate` on `.hero-piece`    -> pointer parallax
+     - GSAP `transform`/opacity here       -> the swap, and only during it
+   `clearProps` hands each piece back at the end. */
+const SWAP = 0.95
+
+/* Exactly the properties GSAP writes for these tweens - never 'all', which
+   also strips Vue's `:style` (left / top / width / --depth) and leaves every
+   piece at its image's intrinsic size. `translate` is in the list because
+   GSAP writes it alongside `transform`, and that is the property the pointer
+   parallax lives on. */
+const CLEAR = 'transform,translate,rotate,scale,opacity,visibility'
+
+const reduced = () => import.meta.client
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+const running = new Set<gsap.core.Timeline>()
+
+const skyEl = () => clip.value?.querySelector('.hero-sky') ?? null
+
+const make = (done: () => void) => {
+    const tl = gsap.timeline({
+        onComplete: () => { running.delete(tl); done() },
+    })
+    running.add(tl)
+    return tl
+}
+
+/** the swap runs after `isDark` has already flipped, so this is where we land */
+const goingDark = () => isDark.value
+
+const onLeave = (el: Element, done: () => void) => {
+    if (reduced()) { done(); return }
+    const q = gsap.utils.selector(el)
+    const tl = make(done)
+    const away = goingDark() ? 1 : -1
+
+    /* The layer carries the crossfade as a whole - one opacity on one element,
+       which the compositor can do - and GSAP moves only the few small pieces
+       that make the gesture. Animating all nine individually, the 902px
+       landscape among them, cost 80-170ms frames against an 18ms baseline and
+       read as a blink. */
+    tl.to(el, { autoAlpha: 0, duration: SWAP * 0.8, ease: 'power1.inOut' }, 0)
+    // whatever is up there sets, arcing down and off to one side
+    tl.to(q('.kind-celestial'), {
+        xPercent: 24 * away, yPercent: 44, rotation: 14 * away,
+        scale: 0.86, duration: SWAP * 0.8, ease: 'power2.in',
+    }, 0)
+    // the birds go first, one after another, not all at once
+    tl.to(q('.kind-bird, .kind-bug'), {
+        yPercent: -30, scale: 0.55,
+        duration: SWAP * 0.45, stagger: 0.07, ease: 'power2.in',
+    }, 0)
+}
+
+const onEnter = (el: Element, done: () => void) => {
+    const sky = skyEl()
+    if (reduced()) {
+        if (sky) gsap.set(sky, { autoAlpha: goingDark() ? 1 : 0 })
+        done()
+        return
+    }
+    const q = gsap.utils.selector(el)
+    const tl = make(done)
+    const from = goingDark() ? -1 : 1
+
+    /* fromTo, not to: `.dark .hero-sky` flips the computed opacity the instant
+       the class lands, so a `to` would start from the value it is meant to
+       finish on and the gradient would snap instead of interpolate */
+    if (sky) tl.fromTo(sky,
+        { autoAlpha: goingDark() ? 0 : 1 },
+        { autoAlpha: goingDark() ? 1 : 0, duration: SWAP, ease: 'power1.inOut' }, 0)
+
+    tl.fromTo(el, { autoAlpha: 0 }, { autoAlpha: 1, duration: SWAP * 0.8, ease: 'power1.inOut' }, 0)
+    // and the other one rises, continuing the same turn
+    tl.fromTo(q('.kind-celestial'), {
+        xPercent: 24 * from, yPercent: 44, rotation: 14 * from, scale: 0.86,
+    }, {
+        xPercent: 0, yPercent: 0, rotation: 0, scale: 1,
+        duration: SWAP, ease: 'back.out(1.2)', clearProps: CLEAR,
+    }, SWAP * 0.12)
+    tl.fromTo(q('.kind-bird, .kind-bug'), {
+        scale: 0.45, autoAlpha: 0,
+    }, {
+        scale: 1, autoAlpha: 1, duration: SWAP * 0.55,
+        stagger: 0.09, ease: 'back.out(1.6)', clearProps: CLEAR,
+    }, SWAP * 0.42)
+}
+
+const stopAll = () => {
+    running.forEach(tl => tl.kill())
+    running.clear()
+}
+
+/* Pause/play for the ambient loops. The scene drifts forever, so there has to
+   be a way to stop it that does not mean changing an OS setting. Under
+   reduced motion the loops are already off and the button is hidden. */
+const ambient = ref(true)
 
 type Kind = 'celestial' | 'cloud' | 'bird' | 'stars' | 'tree' | 'ground' | 'character' | 'bug'
 
@@ -107,20 +214,23 @@ onMounted(() => {
 onBeforeUnmount(() => {
     window.removeEventListener('pointermove', onPointerMove)
     if (frame) cancelAnimationFrame(frame)
+    stopAll()
 })
 </script>
 
 <template>
-    <div ref="clip" class="hero-scene-clip" aria-hidden="true">
+    <!-- `aria-hidden` sits on the artwork, not on the whole block: the pause
+         button below is real content and has to stay reachable -->
+    <div ref="clip" class="hero-scene-clip" :class="{ 'is-still': !ambient }">
         <!-- night sky, fading into the card colour. Always mounted so the two
              skies can cross-fade; it costs no request -->
-        <div class="hero-sky"></div>
+        <div class="hero-sky" aria-hidden="true"></div>
 
-        <div ref="stage" class="hero-stage">
+        <div ref="stage" class="hero-stage" aria-hidden="true">
             <!-- one layer per theme. Vue keeps the outgoing layer mounted for the
                  length of the transition, so day and night cross-fade; only the
                  active theme's images are ever left in the DOM -->
-            <Transition name="scene">
+            <Transition :css="false" @enter="onEnter" @leave="onLeave">
                 <div :key="theme" class="hero-layer">
                     <div v-for="(piece, i) in pieces" :key="i" class="hero-piece"
                         :class="[`kind-${piece.kind}`, piece.tag && `is-${piece.tag}`]" :style="{
@@ -165,6 +275,13 @@ onBeforeUnmount(() => {
             <img class="hero-cutout cutout-rock decor-dim" src="/images/nature/extracted/rock-medium.webp" alt=""
                 width="50" height="34" decoding="async" />
         </div>
+
+        <button type="button" class="hero-pause" :aria-pressed="!ambient"
+            :title="ambient ? 'Pause the scene' : 'Play the scene'"
+            @click="ambient = !ambient">
+            <Icon :name="ambient ? 'ph:pause-fill' : 'ph:play-fill'" size="13" />
+            <span class="sr-only">{{ ambient ? 'Pause the moving scene' : 'Play the moving scene' }}</span>
+        </button>
     </div>
 </template>
 
@@ -185,8 +302,9 @@ onBeforeUnmount(() => {
     /* the hero is full-bleed, so these are the card's own top corners */
     border-radius: 1rem 1rem 0 0;
     background: linear-gradient(180deg, #151D2B 0%, #24354D 58%, rgb(var(--c-paper)) 100%);
+    /* no transition: the swap timeline tweens this, and the rule below is the
+       resting value for first paint and for reduced motion */
     opacity: 0;
-    transition: opacity 900ms ease;
 }
 
 .dark .hero-sky {
@@ -210,10 +328,9 @@ onBeforeUnmount(() => {
     position: absolute;
     /* pointer parallax; the ambient loops use `transform`, so they compose */
     translate: calc(var(--px, 0px) * var(--depth, 0)) calc(var(--py, 0px) * var(--depth, 0));
-    transition:
-        translate 800ms cubic-bezier(0.22, 1, 0.36, 1),
-        transform 780ms cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 750ms ease;
+    /* only the parallax eases here: `transform` and `opacity` belong to the
+       swap timeline, and a transition on them would fight it frame by frame */
+    transition: translate 800ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .hero-piece-img {
@@ -362,45 +479,8 @@ onBeforeUnmount(() => {
 
 /* ---- day <-> night ----------------------------------------------------- */
 
-.scene-enter-active,
-.scene-leave-active {
-    /* longest of the layer's own transitions: Vue waits on this before
-       unmounting the outgoing layer, so the per-piece moves must be shorter */
-    transition: opacity 900ms ease;
-}
-
-.scene-leave-active {
-    /* the outgoing layer is already absolute, so the two simply stack */
-    pointer-events: none;
-}
-
-.scene-enter-from,
-.scene-leave-to {
-    opacity: 0;
-}
-
-/* the sun sets and the moon rises, whichever way the switch goes */
-.scene-enter-from .kind-celestial,
-.scene-leave-to .kind-celestial {
-    transform: translateY(34%) scale(0.9);
-}
-
-.scene-enter-from .kind-stars,
-.scene-leave-to .kind-stars {
-    transform: scale(0.94);
-}
-
-.scene-enter-from .kind-cloud,
-.scene-leave-to .kind-cloud {
-    transform: translateX(-7%);
-}
-
-.scene-enter-from .kind-bug,
-.scene-enter-from .kind-bird,
-.scene-leave-to .kind-bug,
-.scene-leave-to .kind-bird {
-    transform: scale(0.6);
-}
+/* The day/night swap has no CSS classes: `:css="false"` on the Transition
+   hands enter and leave to the GSAP timeline in the script above. */
 
 /* ---- fixed furniture --------------------------------------------------- */
 
@@ -584,6 +664,45 @@ onBeforeUnmount(() => {
     }
 }
 
+/* ---- pause control ----------------------------------------------------- */
+
+/* the scene itself is `pointer-events: none`, so the button opts back in */
+.hero-pause {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.9rem;
+    z-index: 3;
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.65rem;
+    height: 1.65rem;
+    border-radius: 999px;
+    color: rgb(var(--c-bark));
+    background: rgb(var(--c-paper));
+    border: 1px solid rgb(var(--c-paper-edge));
+    box-shadow: 0 1px 3px var(--decor-cast);
+    opacity: 0.55;
+    transition: opacity 180ms ease, background-color 180ms ease;
+}
+
+.hero-pause:hover,
+.hero-pause:focus-visible {
+    opacity: 1;
+    background: rgb(var(--c-paper-dark));
+}
+
+/* `animation-play-state` rather than `animation: none`: the scene holds
+   wherever it is instead of snapping back to the first frame */
+.is-still .hero-piece-img,
+.is-still .kind-celestial::before,
+.is-still .hero-char-glow,
+.is-still .hero-cutout,
+.is-still .hero-stage {
+    animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
     .hero-stage,
     .hero-piece-img,
@@ -594,7 +713,8 @@ onBeforeUnmount(() => {
         animation: none !important;
     }
 
-    .hero-sweep {
+    .hero-sweep,
+    .hero-pause {
         display: none;
     }
 

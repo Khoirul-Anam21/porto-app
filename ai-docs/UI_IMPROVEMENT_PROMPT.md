@@ -359,3 +359,92 @@ and you get the empty state. Make a real route throw instead.
 
 Still open from this group: **3.2** (vertical skills marquee), skipped by
 request, and all of Group 4.
+
+## Group 4 — Interactivity — DONE 2026-12-26
+
+**Theme switch as the hero's one orchestrated moment.** The swap was a CSS
+crossfade with a per-kind transform and a sweep, all firing at once. It is now
+a single GSAP timeline on the `<Transition>`'s JS hooks (`:css="false"`): the
+old celestial body arcs down and off to one side, the new one rises
+continuing the same turn, birds scatter and fireflies arrive on a stagger, and
+the night gradient interpolates across the same 0.95s. Ownership is now
+strictly split, so nothing animates the same property twice:
+
+| what | owns |
+|---|---|
+| CSS keyframes on `.hero-piece-img` | the ambient loops |
+| CSS `translate` on `.hero-piece` | pointer parallax |
+| the GSAP timeline | the swap, and only while it runs (`clearProps` after) |
+
+That meant deleting the `.scene-*` rules and dropping `transform`/`opacity`
+from `.hero-piece`'s transition, which would have fought GSAP frame by frame.
+
+A trap worth remembering: the sky gradient would not interpolate with a
+`gsap.to`. `.dark .hero-sky { opacity: 1 }` flips the computed value the
+instant the class lands, so the tween began at the value it was supposed to
+finish on and the gradient snapped. `fromTo`, pinning the start, fixes it.
+Measured ramp after the fix: 0.98 → 0.83 → 0.63 → 0.37 → 0.15 → 0.04 → 0.
+
+**Project card opens with Flip.** `Flip.getState` on the clicked card's
+`.paper-stack-front`, then `Flip.from` onto the popup's
+`.project-detail-modal`, matched by `data-flip-id`; closing uses `Flip.fit`
+back onto the same card. `scale: true`, because the popup's content is nothing
+like the card's and animating width/height would re-wrap the text every frame;
+the popup's own content fades in behind the move. The CSS `slideUp` on the
+wrapper is gone — it would have compounded with the Flip.
+Measured: the sheet starts at the card's exact 511x327 and grows to 619x577,
+ending at `transform: none`. Closing shrinks back and releases the page lock.
+Escape still restores focus to the card.
+
+**Pause control for the hero.** The diorama drifts forever — clouds, birds,
+glow, fireflies — so there is now a small paper button in its corner, keyboard
+reachable, with `aria-pressed`. It uses `animation-play-state: paused`, so the
+scene holds where it is instead of snapping back to the first frame. Under
+reduced motion nothing loops, so the button hides. `aria-hidden` moved from
+the whole hero onto the artwork, since a focusable control cannot sit inside
+an `aria-hidden` subtree. The skills marquee already got the same treatment in
+Group 1.
+
+Checked the reduced-motion branch of all three by inverting the queries: the
+swap and both Flip ends go instant, and the pause button disappears.
+
+Note: the pause button is 26x26 CSS px. That clears WCAG 2.5.8 (24x24
+minimum) but not the 44x44 of 2.5.5 (AAA).
+
+### Correction to the theme swap — 2026-12-26
+
+The first version of the swap shipped two defects, both found from the live
+page rather than from reading the code.
+
+**Pieces jumped to their intrinsic size.** The enter tweens ended with
+`clearProps: 'all'`. That clears *every* inline style, not only the ones GSAP
+wrote, and each `.hero-piece` carries its layout in Vue's `:style` binding -
+`left`, `top`, `width`, `--depth`. After one swap the character rendered at
+its image's natural 600px instead of 18.97% (~171px), and the stars and moon
+likewise. `clearProps` now names exactly what GSAP writes:
+`transform,translate,rotate,scale,opacity,visibility`. `translate` is in the
+list because GSAP writes it next to `transform`, and that is the property the
+pointer parallax lives on.
+
+Worth noting for next time: a first check appeared to clear this, because
+mid-swap there are two layers mounted and `querySelector` returned the
+outgoing one, which still had its bindings. Count the layers before trusting
+a single-element reading.
+
+**The swap dropped frames.** Animating all nine pieces individually - the
+902px landscape and the character among them - while the browser was also
+mounting and decoding nine fresh `<img>` produced 80-170ms frames against an
+18ms idle baseline. That stall is what reads as a blink; it is not a
+brightness flash, and per-70ms opacity sampling missed it entirely.
+Frame-level sampling found it.
+
+An attempt to fix it by `decode()`-ing the incoming images before starting
+made it worse (104-241ms frames) and was reverted. What worked was doing less
+per frame: the **layer** carries the crossfade as a single opacity on a single
+element, and GSAP now moves only the celestial body and the birds/fireflies -
+the pieces that actually make the gesture. Measured after: max frame 20-24ms,
+zero frames over 32ms on five of six swaps.
+
+The lesson is the ordinary one - a crossfade of heavy images belongs on one
+compositor-friendly property, and the orchestrated motion belongs on the few
+small things the eye follows.

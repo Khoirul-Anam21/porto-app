@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { type Project, type ProjectType } from '../../stores/model-store';
 import VueEasyLightbox from 'vue-easy-lightbox';
+import { gsap } from 'gsap';
+import { Flip } from 'gsap/Flip';
 
 const props = defineProps<{
     projects: Project[] | null
@@ -134,12 +136,76 @@ const modalBackTint = computed(() => {
 const TECH_CHIP_TILTS = [-1.2, 1.4, -0.8, 1.1];
 const TECH_CHIP_TINTS = ['var(--fill-1)', 'var(--fill-2)', 'var(--fill-3)', 'var(--fill-4)'];
 
-const openDetail = (project: Project) => {
+/* The card becomes the popup, rather than the popup fading in on top of it:
+   motion that answers what the visitor just did and shows where the panel
+   came from. Flip measures the card sheet, then animates the popup sheet from
+   that rectangle; closing fits it back onto the same card. Under reduced
+   motion both ends are instant. */
+const FLIP_ID = 'project-sheet';
+const FLIP_EASE = 'power2.inOut';
+
+const reducedMotion = () => import.meta.client
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** the sheet of the card for a given project, if it is still on the page */
+const cardSheet = (project: Project | null) => project
+    ? document.querySelector<HTMLElement>(`[data-project-id="${project.id}"] .paper-stack-front`)
+    : null;
+
+const modalSheet = () => document.querySelector<HTMLElement>('.project-detail-modal');
+
+// a close already in flight must not be started twice, or by a second click
+let closing = false;
+
+const openDetail = async (project: Project) => {
+    if (reducedMotion()) { selectedProject.value = project; return; }
+
+    const card = cardSheet(project);
+    // Flip matches the two sheets by this id; the card only needs it while
+    // the state is being read
+    if (card) card.dataset.flipId = FLIP_ID;
+    const state = card ? Flip.getState(card) : null;
+
     selectedProject.value = project;
+    await nextTick();
+
+    const modal = modalSheet();
+    if (!state || !modal) { if (card) delete card.dataset.flipId; return; }
+
+    Flip.from(state, {
+        targets: modal,
+        duration: 0.45,
+        ease: FLIP_EASE,
+        // scale the sheet instead of reflowing it: the popup's content is
+        // nothing like the card's, so animating width/height would re-wrap
+        // the text on every frame
+        scale: true,
+        onComplete: () => { if (card) delete card.dataset.flipId; },
+    });
+
+    // the content is only readable at full size, so it arrives behind the move
+    gsap.fromTo(modal.querySelectorAll('.project-detail-header, .project-detail-body > *'),
+        { autoAlpha: 0, y: 8 },
+        { autoAlpha: 1, y: 0, duration: 0.3, stagger: 0.04, delay: 0.22, ease: 'power2.out', clearProps: 'transform,opacity,visibility' });
 };
 
 const closeDetail = () => {
-    selectedProject.value = null;
+    const project = selectedProject.value;
+    const modal = modalSheet();
+    const card = cardSheet(project);
+
+    // nothing to fly back to (reduced motion, or the card is filtered away)
+    if (reducedMotion() || !modal || !card) { closing = false; selectedProject.value = null; return; }
+    if (closing) return;
+    closing = true;
+
+    gsap.to('.project-detail-overlay', { autoAlpha: 0, duration: 0.38, ease: FLIP_EASE });
+    Flip.fit(modal, card, {
+        duration: 0.38,
+        ease: FLIP_EASE,
+        scale: true,
+        onComplete: () => { closing = false; selectedProject.value = null; },
+    });
 };
 
 // Escape, focus trap, focus restore and the page lock behind the popup
@@ -159,13 +225,13 @@ useDialog(detailPanel, detailOpen, closeDetail, detailIsModal);
         <!-- Featured -->
         <div v-if="featuredProjects.length" class="featured-section">
             <div class="featured-grid" :class="{ 'has-side': featuredProjects.length > 1 }">
-                <div class="project-card-item">
+                <div class="project-card-item" :data-project-id="featuredProjects[0].id">
                     <MainProjectCard :project="featuredProjects[0]" featured variant="large" :index="0"
                         @open="openDetail" />
                 </div>
                 <div v-if="featuredProjects.length > 1" class="featured-side">
                     <div v-for="(project, i) in featuredProjects.slice(1)" :key="project.id" class="project-card-item"
-                        :class="{ 'offset-down': i === 1 }">
+                        :data-project-id="project.id" :class="{ 'offset-down': i === 1 }">
                         <MainProjectCard :project="project" featured variant="side" :index="i + 1"
                             @open="openDetail" />
                     </div>
@@ -183,7 +249,8 @@ useDialog(detailPanel, detailOpen, closeDetail, detailIsModal);
             <div class="masonry">
                 <div v-for="(column, ci) in moreColumns" :key="ci" class="masonry-col"
                     :style="{ marginTop: columnStagger(ci) }">
-                    <div v-for="entry in column" :key="entry.project.id" class="project-card-item">
+                    <div v-for="entry in column" :key="entry.project.id" class="project-card-item"
+                        :data-project-id="entry.project.id">
                         <MainProjectCard :project="entry.project" variant="grid" :index="entry.index"
                             @open="openDetail" />
                     </div>
@@ -208,7 +275,7 @@ useDialog(detailPanel, detailOpen, closeDetail, detailIsModal);
                     <button class="paper-tab" @click="closeDetail" aria-label="Close project details">
                         <Icon name="ph:x-bold" size="18" />
                     </button>
-                    <div class="project-detail-modal">
+                    <div class="project-detail-modal" data-flip-id="project-sheet">
                         <!-- Header -->
                         <div class="project-detail-header">
                             <div v-if="getIconFromProjectType(selectedProject.type)" class="w-10 h-10 shrink-0">
@@ -294,7 +361,8 @@ useDialog(detailPanel, detailOpen, closeDetail, detailIsModal);
     position: relative;
     width: 100%;
     max-width: 900px;
-    animation: slideUp 0.3s ease-out;
+    /* no slideUp: Flip moves the sheet in from the card it was opened from,
+       and a second entrance animation on the wrapper would compound with it */
     filter:
         drop-shadow(0 3px 3px var(--decor-cast))
         drop-shadow(0 16px 24px var(--decor-cast));
@@ -359,10 +427,6 @@ useDialog(detailPanel, detailOpen, closeDetail, detailIsModal);
     to { opacity: 1; }
 }
 
-@keyframes slideUp {
-    from { opacity: 0; transform: translateY(20px) scale(0.98); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
-}
 
 @media (max-width: 640px) {
     .project-detail-overlay { padding: 0; }
