@@ -70,7 +70,7 @@ const goToDetails = () => {
             <img class="decor-item decor-dim accent-bird-2" :src="bird2Art.src" :width="bird2Art.w" :height="bird2Art.h" alt="" decoding="async" />
           </div>
         </div>
-        <MainWavyLoader v-if="status !== 'success'" />
+        <BaseLoadState :status="status" what="this page" :retry="execute" :rows="4" :cards="4" />
 
         <p v-if="status === 'success'" class="text-sm md:text-lg text-bark">{{ content?.about_desc }}</p>
       </div>

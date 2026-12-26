@@ -5,9 +5,9 @@ import { type Experience, type Skill, type ExperienceType } from '../stores/mode
 const { status: exStatus, data: exData, execute: exExecute } = useLazyFetch("/api/experiences", { server: false });
 const { status: skStatus, data: skData, execute: skExecute } = useLazyFetch("/api/skills", { server: false });
 
-const experiences: Ref<Experience[] | null> = computed(() => exData.value ? [...exData.value.experiences] : null);
-const experience_types: Ref<ExperienceType[] | null> = computed(() => exData.value ? [...exData.value.types] : null);
-const skills: Ref<Skill[] | null> = computed(() => skData.value ? [...skData.value] : null);
+const experiences: Ref<Experience[] | null> = computed(() => Array.isArray(exData.value?.experiences) ? [...exData.value.experiences] : null);
+const experience_types: Ref<ExperienceType[] | null> = computed(() => Array.isArray(exData.value?.types) ? [...exData.value.types] : null);
+const skills: Ref<Skill[] | null> = computed(() => Array.isArray(skData.value) ? [...skData.value] : null);
 
 const drawerOpen = ref(true)
 
@@ -34,7 +34,10 @@ onMounted(() => {
 </script>
 <template>
     <section ref="pageRoot" class="relative flex flex-col page-content">
-        <div class="py-2 md:py-11 lg:py-16 min-w-0 transition-all duration-[400ms] ease-[cubic-bezier(0.4,0,0.2,1)]"
+        <!-- `relative` so the skills drawer inside is as tall as this column
+             and stops where the timeline does, instead of running the whole
+             page height past the ground scene -->
+        <div class="relative py-2 md:py-11 lg:py-16 min-w-0 transition-all duration-[400ms] ease-[cubic-bezier(0.4,0,0.2,1)]"
              :class="{ 'md:pr-[140px]': drawerOpen }">
             <div class="flex flex-col md:flex-row md:items-center h-max pb-4 px-2 md:pb-10">
                 <!-- art stays on the left: the skill drawer owns the right edge -->
@@ -50,23 +53,24 @@ onMounted(() => {
                 </div>
             </div>
 
-            <MainWavyLoader v-if="exStatus !== 'success'" />
+            <BaseLoadState :status="exStatus" what="the experience timeline" :retry="exExecute" :rows="6" />
             <div v-if="exStatus === 'success'" class="px-2 md:px-14 lg:px-22">
                 <ExperienceTimeline v-for="(item, index) in experiences?.sort((a, b) => b.sequence - a.sequence)"
                     :key="index" :experience="item" :experience_type="getExperienceTypeById(item.job_type)"
                     class="timeline-item" />
             </div>
+
+            <MainSkillDrawer
+                v-if="skills"
+                :skills="skills"
+                @toggle="drawerOpen = $event"
+            />
         </div>
 
         <BaseGroundScene grass="/images/projects/grass.webp" :grass-w="308" :grass-h="194" :grass-width="230"
             align="left"
             :objects="[{ src: '/images/home/hero/backpack.webp', w: 257, h: 289, width: 100, x: 62 }]" />
 
-        <MainSkillDrawer
-            v-if="skills"
-            :skills="skills"
-            @toggle="drawerOpen = $event"
-        />
     </section>
 </template>
 

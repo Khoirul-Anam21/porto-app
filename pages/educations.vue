@@ -4,7 +4,7 @@ import { type Education } from '../stores/model-store';
 
 const { status, data, execute } = useLazyFetch("/api/educations", { server: false });
 
-const educations: Ref<Education[] | null> = computed(() => data.value ? [ ...data.value ] : null);
+const educations: Ref<Education[] | null> = computed(() => Array.isArray(data.value) ? [...data.value] : null);
 
 const pageRoot = ref<HTMLElement | null>(null)
 
@@ -45,7 +45,7 @@ onMounted(() => {
                     <img class="edu-cap decor-img" src="/images/educations/grad-cap.webp" alt="" width="276"
                         height="200" decoding="async" aria-hidden="true" />
                 </div>
-                <MainWavyLoader v-if="status !== 'success'" />
+                <BaseLoadState :status="status" what="the education timeline" :retry="execute" :rows="5" />
                 <p v-if="status === 'success'" class="text-sm md:text-lg pt-2 educations-subtitle">Education is the key to unlock our potential</p>
                 <div v-if="status === 'success'">
                     <EducationTimeline

@@ -316,3 +316,46 @@ Note on measuring: GSAP start states apply synchronously but tweens need
 `requestAnimationFrame`, which Chrome pauses in a background tab. A page
 checked in a hidden tab shows every element frozen at `opacity: 0` and looks
 exactly like stranding. Check motion with the tab in front.
+
+## Group 3 — Design judgement — DONE 2026-12-26 (3.2 skipped by request)
+
+**3.1 Languages.** Checked the database first: `languanges` stores only `name`
+and `level_types`, and `level_types` holds the same four skill names for every
+row. There was no proficiency data anywhere, so the eight pills could not be
+filled in — they were cut. Each language now reads as a name plus a level in
+words. The levels live in a `LEVELS` map at the top of
+`components/base/language.vue`, marked EDIT HERE: that avoids a schema change
+on the live Directus database, at the cost of this one fact living in code
+rather than the CMS. A language with no entry there just shows its name.
+
+**3.3 Project popup.** Body reordered to summary → tech chips → gallery →
+detail, under the title that was already in the header.
+
+**3.4 Template chrome.** The all-caps tracked-out company eyebrow is now
+sentence case at `text-sm md:text-base`; "Show more →" / "← Show less" lost
+their arrows.
+
+**3.5 Experiences balance.** The drawer was `absolute h-full` inside the whole
+page section, so it ran past the ground scene. It now lives inside the content
+column, which carries the positioning context, so its height follows the
+content; `min-h-[22rem]` keeps it from collapsing when the content is short.
+
+**3.6 Loading and failure.** `components/base/load-state.vue` replaces the dot
+loader on all four pages. On error it says what is missing and offers Try
+again, which re-runs the fetch in place. While loading it draws a paper
+skeleton at the content's shape, with a screen-reader `role="status"` and no
+sweep under reduced motion. `components/main/wavy-loader.vue` deleted.
+
+Found while testing this: a failed request could take the **whole page** down
+before the error state got a chance to render. Every page did
+`data.value ? [...data.value.projects] : null`, which throws on any payload
+that is not the expected shape — the screen went to a raw 500 stack trace.
+The six computeds now guard with `Array.isArray`.
+
+Note on testing error states here: pointing a page at a non-existent
+`/api/...` path does **not** simulate a failure. With `ssr: false` an unmatched
+API path falls through to the SPA shell with a 200, so `status` is `'success'`
+and you get the empty state. Make a real route throw instead.
+
+Still open from this group: **3.2** (vertical skills marquee), skipped by
+request, and all of Group 4.

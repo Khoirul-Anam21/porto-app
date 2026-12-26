@@ -81,7 +81,7 @@ onMounted(() => {
          slid off-screen) out of the tab order and off screen readers. -->
     <aside id="skill-drawer" ref="panel" :inert="!isOpen" :role="isMobile ? 'dialog' : undefined"
         :aria-modal="isMobile ? 'true' : undefined" aria-labelledby="skill-drawer-title"
-        class="absolute top-0 right-0 h-full z-40
+        class="absolute top-0 right-0 h-full min-h-[22rem] z-40
                md:w-[140px]
                bg-paper border-l border-paper-edge
                shadow-paper-lg

@@ -57,7 +57,7 @@ onBeforeUnmount(() => observer?.disconnect())
                         class="w-9 h-9 sm:w-12 sm:h-12 md:w-14 md:h-14" />
                 </div>
                 <div class="flex-grow min-w-0">
-                    <p class="text-xs md:text-sm text-bark-light uppercase tracking-wide">{{ props.experience.company }}</p>
+                    <p class="text-sm md:text-base text-bark-light">{{ props.experience.company }}</p>
                     <h4 class="text-base sm:text-lg md:text-2xl font-bold mt-1 leading-snug break-words">{{ props.experience.position }}</h4>
                 </div>
             </section>
@@ -82,7 +82,7 @@ onBeforeUnmount(() => observer?.disconnect())
                     class="sticky bottom-0 left-0 w-full h-16 bg-gradient-to-t from-paper via-paper/80 to-transparent flex items-end justify-center pb-2">
                     <button @click="expanded = !expanded"
                         class="text-xs md:text-sm font-semibold text-leaf-dark hover:text-leaf transition-colors">
-                        {{ expanded ? '← Show less' : 'Show more →' }}
+                        {{ expanded ? 'Show less' : 'Show more' }}
                     </button>
                 </div>
             </section>

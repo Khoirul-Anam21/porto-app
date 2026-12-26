@@ -4,8 +4,8 @@ import { type Education, type Project, type ProjectType } from '../stores/model-
 
 const { status, data, execute } = useLazyFetch("/api/projects", { server: false });
 
-const contents: Ref<Project[] | null> = computed(() => data.value ? [...data.value.projects] : null);
-const types: Ref<ProjectType[] | null> = computed(() => data.value ? [...data.value.types] : null);
+const contents: Ref<Project[] | null> = computed(() => Array.isArray(data.value?.projects) ? [...data.value.projects] : null);
+const types: Ref<ProjectType[] | null> = computed(() => Array.isArray(data.value?.types) ? [...data.value.types] : null);
 
 const pageRoot = ref<HTMLElement | null>(null)
 
@@ -43,7 +43,7 @@ onMounted(() => {
         </div>
       </div>
 
-      <MainWavyLoader v-if="status !== 'success'" />
+      <BaseLoadState :status="status" what="the projects" :retry="execute" :rows="1" :cards="6" />
       <br class="hidden md:block">
       <MainProjectList v-if="status === 'success'" :projects="contents" :project-types="types" />
     </section>

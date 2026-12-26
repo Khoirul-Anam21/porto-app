@@ -221,17 +221,6 @@ useDialog(detailPanel, detailOpen, closeDetail, detailIsModal);
 
                         <!-- Content -->
                         <div class="project-detail-body p-4 sm:p-6 md:p-8 overflow-y-auto">
-                            <div v-if="selectedProject.images && selectedProject.images.length > 0" class="mb-6">
-                                <h3 class="text-lg font-semibold text-bark mb-3">Gallery</h3>
-                                <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
-                                    <button v-for="(image, idx) in selectedProject.images" :key="image.id"
-                                        @click="openLightbox(idx)"
-                                        class="aspect-square rounded-lg overflow-hidden border border-paper-edge shadow-paper cursor-pointer">
-                                        <NuxtImg :src="cloudinaryThumb(image.file_url)" :alt="`${selectedProject.title} screenshot ${idx + 1}`"
-                                            class="w-full h-full object-cover" loading="lazy" />
-                                    </button>
-                                </div>
-                            </div>
                             <div v-if="selectedProject.description" class="mb-6">
                                 <p class="text-base sm:text-lg text-bark leading-relaxed">{{ selectedProject.description }}</p>
                             </div>
@@ -243,6 +232,17 @@ useDialog(detailPanel, detailOpen, closeDetail, detailIsModal);
                                         :style="{ '--chip-tilt': `${TECH_CHIP_TILTS[idx % TECH_CHIP_TILTS.length]}deg`, '--chip-tint': TECH_CHIP_TINTS[idx % TECH_CHIP_TINTS.length] }">
                                         {{ skill.title }}
                                     </span>
+                                </div>
+                            </div>
+                            <div v-if="selectedProject.images && selectedProject.images.length > 0" class="mb-6">
+                                <h3 class="text-lg font-semibold text-bark mb-3">Gallery</h3>
+                                <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                                    <button v-for="(image, idx) in selectedProject.images" :key="image.id"
+                                        @click="openLightbox(idx)"
+                                        class="aspect-square rounded-lg overflow-hidden border border-paper-edge shadow-paper cursor-pointer">
+                                        <NuxtImg :src="cloudinaryThumb(image.file_url)" :alt="`${selectedProject.title} screenshot ${idx + 1}`"
+                                            class="w-full h-full object-cover" loading="lazy" />
+                                    </button>
                                 </div>
                             </div>
                             <div v-if="selectedProject.detail" class="prose prose-neutral prose-sm sm:prose-base md:prose-lg max-w-none">
