@@ -429,14 +429,28 @@ useDialog(detailPanel, detailOpen, closeDetail, detailIsModal);
 
 
 @media (max-width: 640px) {
-    .project-detail-overlay { padding: 0; }
+    /* `vh` on a phone is the LARGE viewport - the height with the address bar
+       hidden - so while the bar is showing, a 100vh sheet is taller than what
+       you can actually see. The overlay centres it, the overflow splits top
+       and bottom, and the title and close tab end up behind the browser
+       chrome where no scrolling reaches them (centred flex overflow is
+       unreachable). `dvh` follows the visible area as the bar comes and goes.
+       Each `vh` line stays first as the fallback for browsers without dvh. */
+    .project-detail-overlay {
+        padding: 0;
+        height: 100vh;
+        height: 100dvh;
+    }
     .project-detail-wrap {
         max-width: 100%;
         max-height: 100vh;
+        max-height: 100dvh;
     }
     .project-detail-modal {
         max-height: 100vh;
+        max-height: 100dvh;
         height: 100vh;
+        height: 100dvh;
     }
     /* the tab would sit above the viewport on a full-screen sheet, so
        it moves inside the sheet instead - still always visible */
